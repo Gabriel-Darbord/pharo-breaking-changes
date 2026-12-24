@@ -1,0 +1,160 @@
+"
+I am the folder where the two versions of a project are laid out and loaded. I also hold the choices that are the same for both: the clean image to begin with, the time limits, the baseline and its groups.
+
+	BrkWorkspace
+		folder: 'comparison' asFileReference
+		stockImage: (BrkImage vm: '/pharo-vm/pharo' file: 'Pharo.image' asFileReference)
+"
+Class {
+	#name : 'BrkWorkspace',
+	#superclass : 'Object',
+	#instVars : [
+		'folder',
+		'stockImage',
+		'loadSeconds',
+		'scriptSeconds',
+		'testSeconds',
+		'clones',
+		'groups',
+		'baselineName'
+	],
+	#category : 'BreakingChanges-Images',
+	#package : 'BreakingChanges',
+	#tag : 'Images'
+}
+
+{ #category : 'instance creation' }
+BrkWorkspace class >> folder: aFileReference stockImage: anImage [
+
+	^ self new setFolder: aFileReference stockImage: anImage
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> baselineName [
+	"Without `BaselineOf`, or nil to let me choose."
+
+	^ baselineName
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> baselineName: aString [
+
+	baselineName := aString
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> clones [
+	"The Git repositories of the dependencies. The images share them, so that each one comes once."
+
+	^ clones
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> clones: aFileReference [
+
+	clones := aFileReference
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> folder [
+
+	^ folder
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> groups [
+	"The groups to load, or nil to let me choose."
+
+	^ groups
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> groups: aCollection [
+
+	groups := aCollection
+]
+
+{ #category : 'initialization' }
+BrkWorkspace >> initialize [
+
+	super initialize.
+	loadSeconds := 900.
+	scriptSeconds := 20.
+	testSeconds := 600
+]
+
+{ #category : 'loading' }
+BrkWorkspace >> load: aVersion named: aName [
+
+	^ (BrkLoadedVersion workspace: self version: aVersion named: aName)
+		  load;
+		  yourself
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> loadSeconds [
+
+	^ loadSeconds
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> loadSeconds: anInteger [
+
+	loadSeconds := anInteger
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> scriptSeconds [
+
+	^ scriptSeconds
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> scriptSeconds: anInteger [
+
+	scriptSeconds := anInteger
+]
+
+{ #category : 'initialization' }
+BrkWorkspace >> setFolder: aFileReference stockImage: anImage [
+
+	folder := aFileReference ensureCreateDirectory.
+	stockImage := anImage.
+	clones := folder / 'clones'
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> stockImage [
+
+	^ stockImage
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> testSeconds [
+
+	^ testSeconds
+]
+
+{ #category : 'accessing' }
+BrkWorkspace >> testSeconds: anInteger [
+
+	testSeconds := anInteger
+]
+
+{ #category : 'loading' }
+BrkWorkspace >> workerFolder [
+	"My worker as files, taken from this image."
+
+	| worker |
+	worker := folder / 'worker'.
+	worker exists ifFalse: [
+			| package version |
+			package := MCPackage named: 'BreakingChanges-Worker'.
+			version := MCVersion new
+				           setPackage: package
+				           info: MCVersionInfo new
+				           snapshot: package snapshot
+				           dependencies: #(  ).
+			TonelWriter fileOut: version on: worker ensureCreateDirectory ].
+	^ worker
+]
