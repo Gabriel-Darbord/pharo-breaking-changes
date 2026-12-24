@@ -1,0 +1,360 @@
+"
+I compare the code of two versions without loading it, and list what a user could miss.
+
+My list is too long on purpose. A method that is gone from the project can still be in Pharo, for example. The images of the two versions decide later (see `BrkProver`).
+
+	(BrkComparison old: oldVersion new: newVersion) breaks
+"
+Class {
+	#name : 'BrkComparison',
+	#superclass : 'Object',
+	#instVars : [
+		'old',
+		'new',
+		'breaks',
+		'successors',
+		'methodSuccessors',
+		'added'
+	],
+	#category : 'BreakingChanges-Comparison',
+	#package : 'BreakingChanges',
+	#tag : 'Comparison'
+}
+
+{ #category : 'instance creation' }
+BrkComparison class >> old: anOldVersion new: aNewVersion [
+
+	^ self new setOld: anOldVersion new: aNewVersion
+]
+
+{ #category : 'private' }
+BrkComparison >> add: aBreak [
+
+	aBreak comparison: self.
+	breaks add: aBreak
+]
+
+{ #category : 'comparing' }
+BrkComparison >> addRemovedClass: anOldClass successor: aNewClass [
+
+	| removed |
+	removed := BrkClassRemoved new oldClass: anOldClass newClass: aNewClass.
+	aNewClass ifNotNil: [
+			removed replacement: ((BrkReplacement class: aNewClass name reason: 'most of its methods are the same')
+					 renameClassFrom: anOldClass name;
+					 yourself) ].
+	self add: removed
+]
+
+{ #category : 'comparing' }
+BrkComparison >> addRemovedMethod: aMethod of: anOldClass with: aNewClass [
+
+	self add: (BrkMethodRemoved new
+			 oldClass: anOldClass newClass: aNewClass;
+			 method: aMethod newMethod: nil;
+			 replacement: (methodSuccessors replacementOf: aMethod in: aNewClass);
+			 yourself)
+]
+
+{ #category : 'accessing' }
+BrkComparison >> added [
+	"The names of the classes and methods that only the new version has. A method of a new class is not named again."
+
+	^ added ifNil: [
+			  added := OrderedCollection new.
+			  new classes do: [ :each |
+				  ((self isCompared: each) and: [ (old definedClassNamed: each name) isNil ]) ifTrue: [ added add: each name asString ] ].
+			  new classesWithMethods do: [ :each |
+					  ((self isCompared: each) and: [ each isExternal or: [ (old definedClassNamed: each name) isNotNil ] ]) ifTrue: [
+						  each methods do: [ :method | (self isAddition: method) ifTrue: [ added add: method name ] ] ] ].
+			  added sort: [ :a :b | a <= b ].
+			  added ]
+]
+
+{ #category : 'accessing' }
+BrkComparison >> breaks [
+	"What a user of the old version could miss in the new one."
+
+	breaks ifNil: [
+			breaks := OrderedCollection new.
+			self comparedClasses do: [ :each | self compareClass: each ].
+			self comparedExtendedClasses do: [ :each | self compareMethodsOf: each with: (new classNamed: each name) ] ].
+	^ breaks
+]
+
+{ #category : 'accessing' }
+BrkComparison >> changedMethodsDo: aBlock [
+	"Give the old and the new method, for each one with other code. The tests count too: their author had to change them as a user has to."
+
+	old methods do: [ :each |
+			(new classNamed: each className) ifNotNil: [ :class |
+					(class localMethod: each selector classSide: each isClassSide) ifNotNil: [ :method |
+						method source = each source ifFalse: [ aBlock value: each value: method ] ] ] ]
+]
+
+{ #category : 'private' }
+BrkComparison >> class: aClass has: aTraitName [
+
+	^ aClass allTraits anySatisfy: [ :each | each name = aTraitName ]
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareAncestorsOf: anOldClass with: aNewClass [
+	"When the whole ancestor is gone, that is said once, and here only the methods that went with it count."
+
+	| gone lost named |
+	gone := self namesOfAncestorsOf: anOldClass missingIn: aNewClass.
+	gone ifEmpty: [ ^ self ].
+	lost := self methodsOf: anOldClass lostBy: aNewClass from: gone.
+	named := gone
+		         detect: [ :each | lost anySatisfy: [ :method | method className = each ] ]
+		         ifNone: [ gone detect: [ :each | self isStillThere: each ] ifNone: [ ^ self ] ].
+	self add: (BrkAncestorLost new
+			 oldClass: anOldClass newClass: aNewClass;
+			 ancestorName: named lostMethods: lost)
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareBlocksOf: aMethod with: aNewMethod of: anOldClass with: aNewClass [
+
+	1 to: aMethod selector numArgs do: [ :index |
+			| before now |
+			before := aMethod valuesGivenToArgument: index.
+			now := aNewMethod valuesGivenToArgument: index.
+			(before isNil or: [ now isNil or: [ before = now ] ]) ifFalse: [
+					self add: (BrkBlockArgumentsChanged new
+							 oldClass: anOldClass newClass: aNewClass;
+							 method: aMethod newMethod: aNewMethod;
+							 argument: index from: before to: now) ] ]
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareClass: anOldClass [
+
+	| newClass |
+	newClass := successors successorOf: anOldClass.
+	(newClass isNil or: [ newClass name ~= anOldClass name ]) ifTrue: [ ^ self addRemovedClass: anOldClass successor: newClass ].
+	newClass isTrait = anOldClass isTrait ifFalse: [ ^ self add: (BrkTypeChanged new oldClass: anOldClass newClass: newClass) ].
+	self compareVariablesOf: anOldClass with: newClass.
+	self compareAncestorsOf: anOldClass with: newClass.
+	self compareMethodsOf: anOldClass with: newClass.
+	self compareDutiesOf: anOldClass with: newClass
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareDutiesOf: anOldClass with: aNewClass [
+	"A class with abstract methods is made to have subclasses. A new abstract method is work for each of them."
+
+	(anOldClass methods anySatisfy: [ :each | each isAbstract ]) ifFalse: [ ^ self ].
+	aNewClass methods do: [ :each |
+			(each isAbstract and: [ (anOldClass lookup: each selector classSide: each isClassSide) isNil ]) ifTrue: [
+					self add: (BrkMethodAbstract new
+							 oldClass: anOldClass newClass: aNewClass;
+							 method: each newMethod: each) ] ]
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareExceptionsOf: aMethod with: aNewMethod of: anOldClass with: aNewClass [
+
+	| before now |
+	before := aMethod signalledExceptions.
+	now := aNewMethod signalledExceptions.
+	now ifEmpty: [ ^ self ].
+	before do: [ :each |
+			(now anySatisfy: [ :name | name = each or: [ self exception: name isKindOf: each ] ]) ifFalse: [
+					self add: (BrkExceptionChanged new
+							 oldClass: anOldClass newClass: aNewClass;
+							 method: aMethod newMethod: aNewMethod;
+							 exception: each newExceptions: now) ] ]
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareMethod: aMethod with: aNewMethod of: anOldClass with: aNewClass [
+
+	self
+		compareExceptionsOf: aMethod
+		with: aNewMethod
+		of: anOldClass
+		with: aNewClass.
+	self
+		compareBlocksOf: aMethod
+		with: aNewMethod
+		of: anOldClass
+		with: aNewClass.
+	((aNewMethod isAbstract and: [ aMethod isAbstract not ]) or: [ aNewMethod refuses and: [ aMethod refuses not ] ]) ifTrue: [
+			self add: (BrkMethodAbstract new
+					 oldClass: anOldClass newClass: aNewClass;
+					 method: aMethod newMethod: aNewMethod) ]
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareMethodsOf: anOldClass with: aNewClass [
+	"aNewClass is nil when the new version has no method for a class of another project."
+
+	anOldClass methods do: [ :each |
+			(old isTestPackage: each packageName) ifFalse: [
+					| now |
+					now := aNewClass ifNotNil: [ aNewClass lookup: each selector classSide: each isClassSide ].
+					now ifNil: [ self addRemovedMethod: each of: anOldClass with: aNewClass ] ifNotNil: [
+							now source = each source ifFalse: [
+									self
+										compareMethod: each
+										with: now
+										of: anOldClass
+										with: aNewClass ] ] ] ]
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareVariablesOf: anOldClass with: aNewClass [
+
+	| kinds |
+	kinds := {
+		         (#slot -> [ :class | class slots -> class allSlots ]).
+		         (#classVariable -> [ :class | class classVariables -> class allClassVariables ]).
+		         (#pool -> [ :class | class pools -> class allPools ]) }.
+	kinds do: [ :kind |
+			| now |
+			now := (kind value value: aNewClass) value.
+			(kind value value: anOldClass) key do: [ :each |
+					(now includes: each) ifFalse: [
+							self add: (BrkVariableRemoved new
+									 oldClass: anOldClass newClass: aNewClass;
+									 variable: each kind: kind key) ] ] ]
+]
+
+{ #category : 'private' }
+BrkComparison >> comparedClasses [
+
+	^ (old classes select: [ :each | self isCompared: each ]) sorted: [ :a :b | a name <= b name ]
+]
+
+{ #category : 'private' }
+BrkComparison >> comparedExtendedClasses [
+
+	^ (old extendedClasses select: [ :each | self isCompared: each ]) sorted: [ :a :b | a name <= b name ]
+]
+
+{ #category : 'accessing' }
+BrkComparison >> deprecations [
+	"The methods that nobody should call from the new version on. They still work."
+
+	^ new methods select: [ :each |
+			  each isDeprecated and: [
+					  (new isTestPackage: each packageName) not and: [
+						  (self oldMethodOf: each) ifNil: [ false ] ifNotNil: [ :method | method isDeprecated not ] ] ] ]
+]
+
+{ #category : 'private' }
+BrkComparison >> exception: aClassName isKindOf: anAncestorName [
+	"Who handles the ancestor also handles the class. When the ancestor is gone, that is said about the ancestor."
+
+	anAncestorName = #Exception ifTrue: [ ^ true ].
+	((old definedClassNamed: anAncestorName) isNotNil and: [ (new definedClassNamed: anAncestorName) isNil ]) ifTrue: [ ^ true ].
+	(new definedClassNamed: aClassName) ifNotNil: [ :class | ^ class inheritsFrom: anAncestorName ].
+	^ (self class environment classNamed: aClassName)
+		  ifNil: [ false ]
+		  ifNotNil: [ :class | class allSuperclasses anySatisfy: [ :each | each name = anAncestorName ] ]
+]
+
+{ #category : 'testing' }
+BrkComparison >> isAddition: aMethod [
+
+	^ (new isTestPackage: aMethod packageName) not and: [
+			  (aMethod protocol includesSubstring: 'private') not and: [
+					  (self isNewMethod: aMethod) and: [
+							  (old classNamed: aMethod className)
+								  ifNil: [ true ]
+								  ifNotNil: [ :class | (class lookup: aMethod selector classSide: aMethod isClassSide) isNil ] ] ] ]
+]
+
+{ #category : 'testing' }
+BrkComparison >> isCompared: aClass [
+	"Tests and baselines are not code that a user calls. A baseline is compared by its groups, once it is loaded."
+
+	^ (aClass name beginsWith: 'BaselineOf') not and: [
+			  (aClass name beginsWith: 'ConfigurationOf') not and: [
+				  aClass isTestClass not and: [ aClass isExternal or: [ (aClass version isTestPackage: aClass packageName) not ] ] ] ]
+]
+
+{ #category : 'testing' }
+BrkComparison >> isNewMethod: aMethod [
+	"The class had no such method of its own."
+
+	^ (self oldMethodOf: aMethod) isNil
+]
+
+{ #category : 'private' }
+BrkComparison >> isStillThere: aClassName [
+	"A class that the old version does not define comes from Pharo or from another project."
+
+	^ (old definedClassNamed: aClassName) isNil or: [ (new definedClassNamed: aClassName) isNotNil ]
+]
+
+{ #category : 'private' }
+BrkComparison >> methodsOf: anOldClass lostBy: aNewClass from: classNames [
+
+	^ (classNames flatCollect: [ :each | (old definedClassNamed: each) ifNil: [ #(  ) ] ifNotNil: [ :class | class methods ] ])
+		  select: [ :each | (aNewClass lookup: each selector classSide: each isClassSide) isNil ]
+]
+
+{ #category : 'private' }
+BrkComparison >> namesOfAncestorsOf: anOldClass missingIn: aNewClass [
+	"An ancestor with a new name is not missing."
+
+	| now |
+	now := aNewClass allSuperclassNames asSet.
+	aNewClass withSuperclasses do: [ :each | now addAll: (each allTraits collect: [ :trait | trait name ]) ].
+	^ anOldClass allSuperclassNames , (anOldClass allTraits collect: [ :each | each name ]) reject: [ :each |
+			  each isNil or: [
+					  (now includes: each) or: [
+							  (old definedClassNamed: each)
+								  ifNil: [ false ]
+								  ifNotNil: [ :class |
+								  (successors successorOf: class) ifNil: [ false ] ifNotNil: [ :successor | now includes: successor name ] ] ] ] ]
+]
+
+{ #category : 'accessing' }
+BrkComparison >> new [
+
+	^ new
+]
+
+{ #category : 'accessing' }
+BrkComparison >> newMethodsNamed: aSelector [
+
+	^ new methods select: [ :each | each selector = aSelector and: [ self isNewMethod: each ] ]
+]
+
+{ #category : 'accessing' }
+BrkComparison >> old [
+
+	^ old
+]
+
+{ #category : 'private' }
+BrkComparison >> oldMethodOf: aNewMethod [
+
+	^ (old classNamed: aNewMethod className) ifNotNil: [ :class |
+		  class localMethod: aNewMethod selector classSide: aNewMethod isClassSide ]
+]
+
+{ #category : 'initialization' }
+BrkComparison >> setOld: anOldVersion new: aNewVersion [
+
+	old := anOldVersion.
+	new := aNewVersion.
+	successors := BrkClassSuccessors old: old new: new.
+	methodSuccessors := BrkMethodSuccessors comparison: self
+]
+
+{ #category : 'accessing' }
+BrkComparison >> userOfTrait: aTraitName [
+	"A class that has the trait in both versions, or nil."
+
+	^ old classes
+		  detect: [ :each |
+				  each isTrait not and: [
+						  (self class: each has: aTraitName) and: [
+							  (new definedClassNamed: each name) ifNil: [ false ] ifNotNil: [ :class | self class: class has: aTraitName ] ] ] ]
+		  ifNone: [ nil ]
+]
