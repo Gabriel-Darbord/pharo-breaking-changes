@@ -105,7 +105,8 @@ download() { # Pharo version, folder
 	if [ "$system" = Darwin ]; then
 		vm=$(find "$2/vm" -path '*/Contents/MacOS/Pharo' | head -n 1)
 	else
-		vm=$(find "$2/vm" -name pharo -type f | head -n 1)
+		# The programs of this name in bin/ and lib/ do not find their libraries alone.
+		vm=$2/vm/pharo
 	fi
 }
 
