@@ -30,7 +30,7 @@ BrkDependencyBreak >> asJSON [
 		  yourself
 ]
 
-{ #category : 'accessing' }
+{ #category : 'initialization' }
 BrkDependencyBreak >> beDropped [
 
 	isDropped := true.

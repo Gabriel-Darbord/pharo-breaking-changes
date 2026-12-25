@@ -19,7 +19,7 @@
 - The [planted versions](../planted/README.md): `scripts/planted.sh <output folder>`.
   This runs the whole tool on two small versions with one change of each kind.
 - `scripts/evaluate.sh <work folder>`: this runs the tool and its judges on many
-  public projects. It takes hours, and no server runs it.
+  public projects. It takes more than an hour, and no server runs it.
 
 `ci.yml` runs the first two on Pharo 13 and 14, and `optional.yml` on Pharo 15,
 which is in development. No merge waits for the second one.

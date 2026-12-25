@@ -5,7 +5,6 @@ Class {
 	#name : 'BrkOldTestsTest',
 	#superclass : 'TestCase',
 	#instVars : [
-		'builder',
 		'tests'
 	],
 	#category : 'BreakingChanges-Tests',
@@ -15,7 +14,7 @@ Class {
 { #category : 'running' }
 BrkOldTestsTest >> setUp [
 
-	| version |
+	| builder version |
 	super setUp.
 	builder := BrkVersionBuilder new.
 	builder

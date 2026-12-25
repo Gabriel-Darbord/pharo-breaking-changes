@@ -95,6 +95,9 @@ changed them together with the code.
 - A test that fails with the new code runs a second time. When it does not end in
   the same way, it is put aside.
 - When a break of the list explains the failure, the test belongs to that break.
+- When the new code sends a message to an object of the test, such as a mock, and
+  this object does not know the message, it is a new break of the list. A user
+  could have written such an object. This break is only possible, and it names the test.
 - All other failures are changes of behaviour.
 
 A test can also test something that is not public. So a change of behaviour does

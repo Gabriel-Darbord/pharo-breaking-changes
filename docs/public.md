@@ -26,7 +26,9 @@ The first one that says something decides.
 Test classes and manifests are not compared: nobody outside uses them.
 
 **Another project** that yours loads is public too, because its users get it with
-your project. It is internal when the baseline says that only test packages need it.
+your project. It is internal when the baseline says that only test packages need it. A project
+that yours no longer loads at all is internal as well: a user who needs it can still
+load it.
 
 The report lists internal changes too, each with the reason. They never change
 the version number.
