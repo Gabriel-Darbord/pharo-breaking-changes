@@ -26,8 +26,13 @@ BrkWorker class >> run: aFileName [
 
 { #category : 'running' }
 BrkWorker >> answer: associations [
+	"Two parts can hold the same object, which JSON writes twice."
 
-	output nextPutAll: (STONJSON toString: associations asOrderedDictionary).
+	((STON writer on: output)
+		 jsonMode: true;
+		 yourself)
+		referencePolicy: #ignore;
+		nextPut: associations asOrderedDictionary.
 	output lf.
 	output flush
 ]
@@ -36,7 +41,17 @@ BrkWorker >> answer: associations [
 BrkWorker >> ask [
 	"Say for each question whether the image answers it without an error."
 
+	self closeNetwork.
 	(job at: 'questions') do: [ :each | self answer: { ('error' -> (self errorOf: each)) } ]
+]
+
+{ #category : 'private' }
+BrkWorker >> closeNetwork [
+	"A proof that asks a server is true only as long as the server answers. This image is never saved."
+
+	#( 'newTCP:' 'newUDP:' ) do: [ :each |
+			Socket class compile: each , ' family
+	^ Error signal: ''A proof uses no network''' ]
 ]
 
 { #category : 'jobs' }

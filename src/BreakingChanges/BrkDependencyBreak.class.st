@@ -3,8 +3,9 @@ Another project that this one loads is gone, or comes in another version, and ha
 
 My losses are the public breaks of the other project. I am one break for all of them. I am internal in two cases:
 
-- only the tests need the other project, and a user does not load the tests;
+- the baseline says that only the tests need the other project, and a user does not load the tests;
 - this project no longer loads the other one at all. A user who needs it can still load it, and should name it in a baseline.
+
 "
 Class {
 	#name : 'BrkDependencyBreak',
@@ -13,7 +14,8 @@ Class {
 		'losses',
 		'neededBy',
 		'change',
-		'isDropped'
+		'isDropped',
+		'neededByTests'
 	],
 	#category : 'BreakingChanges-Breaks',
 	#package : 'BreakingChanges',
@@ -68,10 +70,11 @@ BrkDependencyBreak >> losses: aCollection [
 ]
 
 { #category : 'accessing' }
-BrkDependencyBreak >> neededBy: packageNames [
-	"The packages that need the changed project, without the tests."
+BrkDependencyBreak >> neededBy: packageNames tests: testPackageNames [
+	"The packages of the compared project that need the changed one."
 
-	neededBy := packageNames
+	neededBy := packageNames.
+	neededByTests := testPackageNames
 ]
 
 { #category : 'proofs' }
@@ -96,9 +99,11 @@ BrkDependencyBreak >> sentence [
 
 { #category : 'visibility' }
 BrkDependencyBreak >> visibilityIn: someRules [
+	"Many baselines name a project, and no package that needs it. Then every user gets it."
 
 	isDropped ifTrue: [ ^ BrkVisibility internal: 'a user who needs this project can still load it' ].
-	^ neededBy
-		  ifEmpty: [ BrkVisibility internal: 'only the tests need this project' ]
-		  ifNotEmpty: [ :names | BrkVisibility public: ('the package `{1}` needs this project' format: { names first }) ]
+	neededBy ifNotEmpty: [ :names | ^ BrkVisibility public: ('the package `{1}` needs this project' format: { names first }) ].
+	^ neededByTests
+		  ifEmpty: [ BrkVisibility public: 'the baseline does not say which package needs this project' ]
+		  ifNotEmpty: [ BrkVisibility internal: 'only the tests need this project' ]
 ]

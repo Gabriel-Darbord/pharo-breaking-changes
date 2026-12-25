@@ -17,7 +17,6 @@
 	{"project": "MuTalk", "repository": "https://github.com/pharo-contributions/mutalk", "old": "v2.6.0", "new": "v3.0.3", "pharo": "13"},
 	{"project": "Bell", "repository": "https://github.com/ba-st/Bell", "old": "v4.1.0", "new": "v4.2.0", "pharo": "13"},
 	{"project": "Superluminal", "repository": "https://github.com/ba-st/Superluminal", "old": "v7.1.0", "new": "v7.2.0", "pharo": "13"},
-	{"project": "Voyage", "repository": "https://github.com/pharo-nosql/voyage", "old": "v3.0.1", "new": "v3.1", "pharo": "13"},
 	{"project": "StateSpecs", "repository": "https://github.com/dionisiydk/StateSpecs", "old": "v5.0.2", "new": "v5.0.3", "pharo": "13"},
 	{"project": "FAST", "repository": "https://github.com/moosetechnology/FAST", "old": "v2.1.3", "new": "v2.1.4", "pharo": "13"},
 	{"project": "Mustache", "repository": "https://github.com/noha/mustache", "old": "v1.2", "new": "v1.3", "pharo": "13"},

@@ -90,6 +90,29 @@ BrkBaselineComparisonTest >> testDependencyThatLosesNothingIsNoBreak [
 ]
 
 { #category : 'tests' }
+BrkBaselineComparisonTest >> testDependencyThatNoPackageNamesIsPublic [
+
+	self assert: ((self dependencyBreakNeededBy: #(  )) first visibilityIn: nil) isPublic
+]
+
+{ #category : 'tests' }
+BrkBaselineComparisonTest >> testDependencyUnderTwoNames [
+	"The first name is one that only the tests use."
+
+	| old new |
+	old := self
+		       version: #(  )
+		       dependencies:
+		       (self dependencyAt: 'v1' neededBy: #( 'Counter-Tests' )) , (self dependencyAt: 'v1' neededBy: #( 'Counter' )).
+	new := self
+		       version: #(  )
+		       dependencies:
+		       (self dependencyAt: 'v2' neededBy: #( 'Counter-Tests' )) , (self dependencyAt: 'v2' neededBy: #( 'Counter' )).
+	old dependencyVersion: self clockVersion.
+	self assert: ((BrkBaselineComparison old: old new: new) breaks first visibilityIn: nil) isPublic
+]
+
+{ #category : 'tests' }
 BrkBaselineComparisonTest >> testGroupRemoved [
 
 	self

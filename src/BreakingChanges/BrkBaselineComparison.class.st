@@ -24,11 +24,13 @@ BrkBaselineComparison class >> old: aLoadedVersion new: anotherLoadedVersion [
 { #category : 'private' }
 BrkBaselineComparison >> breakOf: aDependency with: losses [
 
-	| break |
+	| break users |
+	users := self packagesThatNeed: aDependency.
 	break := BrkDependencyBreak new
 		         name: (self nameOf: aDependency) kind: #dependency details: '';
 		         losses: losses;
-		         neededBy: ((aDependency at: 'neededBy') reject: [ :each | old version isTestPackage: each ]);
+		         neededBy: (users reject: [ :each | old version isTestPackage: each ])
+		         tests: (users select: [ :each | old version isTestPackage: each ]);
 		         yourself.
 	new dependencies
 		detect: [ :each | (each at: 'project') = (aDependency at: 'project') ]
@@ -124,6 +126,15 @@ BrkBaselineComparison >> nameBreaks [
 BrkBaselineComparison >> nameOf: aDependency [
 
 	^ (aDependency at: 'project') copyReplaceAll: 'BaselineOf' with: ''
+]
+
+{ #category : 'private' }
+BrkBaselineComparison >> packagesThatNeed: aDependency [
+	"A baseline can load one project under several names, such as `Seaside3` and `Seaside3-JQuery`, and each package needs one of them."
+
+	| same |
+	same := old dependencies select: [ :each | (each at: 'project') = (aDependency at: 'project') ].
+	^ ((same copyWith: aDependency) flatCollect: [ :each | each at: 'neededBy' ]) asSet sorted
 ]
 
 { #category : 'private' }
