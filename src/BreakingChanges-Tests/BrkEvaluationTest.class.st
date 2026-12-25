@@ -73,7 +73,7 @@ BrkEvaluationTest >> testMissedBreak [
 		          replays: #(  ).
 	evaluation := BrkEvaluation on: { result }.
 	self assertCollection: evaluation totals includesAll: {
-			('Old tests that a missing piece breaks' -> 2).
+			('Old tests that fail because of a break' -> 2).
 			('Of these, in the report' -> 1).
 			('Of these, missed' -> 1).
 			('Old tests that fail for another reason' -> 1) }.

@@ -3,7 +3,7 @@ I read the results that `BrkPair` writes, one file for each pair of versions, an
 
 A pair counts when both versions load, and the new code loads with the old tests. I tell the other pairs apart, with the reason.
 
-- The old tests: how many fail on the new code because a class, a method or a number of arguments is gone, and how many of these the tool reports.
+- The old tests: how many fail on the new code because of a break, as `BrkJudge` finds it, and how many of these the tool reports.
 - The proofs: how many of the certain breaks hold in two images that are loaded again.
 - The authors: whether the tool asks for the same number as the author, a higher one or a lower one.
 - The noise: the breaks in the patch versions whose old tests all pass.
@@ -71,7 +71,7 @@ BrkEvaluation >> counted [
 
 { #category : 'accessing' }
 BrkEvaluation >> failuresOf: aResult [
-	"The old tests that a missing piece breaks."
+	"The old tests that fail because of a break. The report must have it."
 
 	^ ((aResult at: 'judge') at: 'failures') reject: [ :each | (each at: 'found') isNil ]
 ]
@@ -179,7 +179,7 @@ BrkEvaluation >> totals [
 		  ('Pairs that count' -> self counted size).
 		  ('Projects among them' -> (self counted collect: [ :each | each at: 'project' ] as: Set) size) } , perVersion , {
 		  ('Old tests that pass on the old code' -> (self sum: [ :each | (each at: 'judge') at: 'passedBefore' ])).
-		  ('Old tests that a missing piece breaks' -> (self sum: [ :each | (self failuresOf: each) size ])).
+		  ('Old tests that fail because of a break' -> (self sum: [ :each | (self failuresOf: each) size ])).
 		  ('Of these, in the report' -> (self sum: [ :each | (self failuresOf: each) size - (self missesOf: each) size ])).
 		  ('Of these, missed' -> (self sum: [ :each | (self missesOf: each) size ])).
 		  ('Old tests that fail for another reason' -> (self sum: [ :each | (self behavioursOf: each) size ])).
@@ -259,7 +259,7 @@ BrkEvaluation >> writePairsOn: aStream [
 
 	self writeTitle: 'Each pair' on: aStream.
 	self
-		writeHead: #( 'Versions' 'Pharo' 'Author' 'Advice' 'Certain' 'Possible' 'Internal' 'Old tests' 'Broken by a missing piece'
+		writeHead: #( 'Versions' 'Pharo' 'Author' 'Advice' 'Certain' 'Possible' 'Internal' 'Old tests' 'Fail because of a break'
 			   'Missed' 'Fail for another reason' )
 		on: aStream.
 	self counted do: [ :each |

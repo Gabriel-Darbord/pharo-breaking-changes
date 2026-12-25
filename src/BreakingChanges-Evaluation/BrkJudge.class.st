@@ -3,7 +3,7 @@ I check the answer of the tool for one pair of versions with the old tests. I sh
 
 1. I make a third version: the files of the new one, where the old test packages take the place of the new ones.
 2. I run the old tests in it, and in the old version. A test that fails there too, or that does not end in the same way twice, does not count.
-3. I find the cause of each failure: a class that is not there, a message not understood that the old version understood, or a wrong number of arguments. These are breaks, so the answer must have them. All the rest is a change of behaviour.
+3. I find the cause of each failure: a class that is not there, a message not understood that the old version understood, a wrong number of arguments, or a new message to an object of the tests that does not know it. These are breaks, so the answer must have them. All the rest is a change of behaviour.
 
 	judge := BrkJudge for: check answer: answer.
 	judge run.
@@ -67,7 +67,12 @@ BrkJudge >> causeOf: aFailure knowing: facts [
 								  ('class' -> (question at: 'class')).
 								  ('selector' -> (question at: 'selector')).
 								  ('ancestors' -> (fact at: 'ancestors')).
-								  ('package' -> (fact at: 'package')) } asDictionary ] ] ].
+								  ('package' -> (fact at: 'package')) } asDictionary ].
+					(self isOfTests: (question at: 'class')) ifTrue: [
+							^ {
+								  ('kind' -> 'new message').
+								  ('class' -> (question at: 'class')).
+								  ('selector' -> (question at: 'selector')) } asDictionary ] ] ].
 	(aFailure at: 'exception') = 'ArgumentsCountMismatch' ifTrue: [
 			^ {
 				  ('kind' -> 'number of arguments').
@@ -94,6 +99,9 @@ BrkJudge >> does: aBreak tell: aCause [
 	(aCause at: 'kind') = 'number of arguments' ifTrue: [
 			^ (aBreak at: 'selector' ifAbsent: [ nil ]) isNotNil and: [
 				  (aCause at: 'stack') anySatisfy: [ :each | each endsWith: '#' , (aBreak at: 'selector') ] ] ].
+	(aCause at: 'kind') = 'new message' ifTrue: [
+			^ (#( 'message-required' 'method-abstract' ) includes: (aBreak at: 'kind')) and: [
+				  (aBreak at: 'selector') = (aCause at: 'selector') ] ].
 	^ self does: aBreak tellMethod: aCause
 ]
 
@@ -149,6 +157,13 @@ BrkJudge >> isFound: aCause [
 	kind := aCause at: 'kind'.
 	kind = 'behaviour' ifTrue: [ ^ nil ].
 	^ (answer at: 'breaks') anySatisfy: [ :each | (each at: 'verdict') ~= 'harmless' and: [ self does: each tell: aCause ] ]
+]
+
+{ #category : 'causes' }
+BrkJudge >> isOfTests: aClassName [
+	"The class of a test, or one beside it such as a mock. The author of the project wrote it as a user would."
+
+	^ files isOfTests: (aClassName copyReplaceAll: ' class' with: '')
 ]
 
 { #category : 'private' }

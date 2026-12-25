@@ -28,6 +28,7 @@ This compares each pair, and the breaks must be exactly those of the file
 | An extension method is gone | `Integer>>#asPltCounter` | `Integer>>#pltDouble` goes to another package. |
 | A private method is gone | | `PltCounter>>#forget` and `#initializeAt:` are only internal changes. |
 | Each subclass must write a method | `PltShape>>#corners` had code. `#perimeter` is new, and is a possible break. | `PltShape>>#title` had no code, and now has some. `#isRound` is new and has code. |
+| A new message to an object of the user | `PltPost>>#send:to:` now sends `open`. | `PltPost>>#sendAll:to:` now sends `close`, which such an object already knows. |
 | A slot is gone | `owner` of `PltAccount` | `balance` moves up. No subclass uses `secret`, so it is internal. |
 | A class variable is gone | `Bank` of `PltAccount` | `Currency` moves up. |
 | A pool is gone | `PltLimits` of `PltAccount` | `PltRates` moves up. |

@@ -21,6 +21,7 @@
 | `ancestor-lost` | A class no longer inherits from a class, or no longer uses a trait. |
 | `method-removed` | Objects of a class no longer understand a message. This is also so when the method has another number of arguments. Extension methods and methods of the class side count too. |
 | `method-abstract` | A method had code, and now each subclass must write it. Or a new method that each subclass must write came into a class. |
+| `message-required` | The project now sends a message to an object that a user made, and this object does not know it. Only an old test can show this: it holds such an object, for example a mock. |
 | `slot-removed`, `class-variable-removed`, `pool-removed` | A subclass of a user can no longer read the variable. |
 | `exception-changed` | A method signals another exception, and a handler of the old one does not catch it. |
 | `block-arguments-changed` | A method gives another number of values to a block. |
@@ -60,7 +61,7 @@ true only as long as a server answers.
 
 The other verdicts are:
 
-- **possible**: no code could show it;
+- **possible**: no code of its own could show it;
 - **harmless**: the code works with both versions. The report only counts these.
 
 When one of the versions does not load, nothing can run. All breaks in the code are

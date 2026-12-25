@@ -10,6 +10,7 @@ class-removed | PltClock | certain | public
 class-variable-removed | PltAccount Bank | certain | public
 dependency-changed | TinyLogger | certain | public
 exception-changed | PltDoor>>#open | certain | public
+message-required | PltBinMock>>#open | possible | public
 method-abstract | PltShape>>#corners | certain | public
 method-abstract | PltShape>>#perimeter | possible | public
 method-removed | Integer>>#asPltCounter | certain | public

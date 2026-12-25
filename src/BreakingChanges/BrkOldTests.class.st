@@ -72,6 +72,15 @@ BrkOldTests >> failures [
 ]
 
 { #category : 'private' }
+BrkOldTests >> isOfUser: aClassName [
+	"The classes of the tests are the only ones here that a user could have written."
+
+	| class |
+	class := old version definedClassNamed: (aClassName copyReplaceAll: ' class' with: '').
+	^ class isNotNil and: [ class isTestClass or: [ old version isTestPackage: class packageName ] ]
+]
+
+{ #category : 'private' }
 BrkOldTests >> jobWithTests: names from: aLoadedVersion [
 	"The tests of aLoadedVersion take the place of the ones in the image. Nil leaves them."
 
@@ -115,6 +124,18 @@ BrkOldTests >> repeat: candidates for: seconds [
 			(second failed and: [ (before at: each name ifAbsent: [ each ]) passed ])
 				ifTrue: [ failures add: second ]
 				ifFalse: [ unstable add: each name ] ]
+]
+
+{ #category : 'accessing' }
+BrkOldTests >> requiredMessages [
+	"What the new code sends to an object of a user that does not understand it. A break that is known already comes first, so ask me after `explainWith:`."
+
+	| breaks |
+	breaks := OrderedCollection new.
+	self behaviourChanges do: [ :each |
+			(each receiver isNotNil and: [ (self isOfUser: each receiver) and: [ breaks noneSatisfy: [ :break | break explains: each ] ] ])
+				ifTrue: [ breaks add: (BrkMessageRequired from: each) ] ].
+	^ breaks
 ]
 
 { #category : 'running' }

@@ -28,6 +28,13 @@ BrkTestFiles >> defines: aClassName [
 ]
 
 { #category : 'testing' }
+BrkTestFiles >> isOfTests: aClassName [
+
+	^ (self isTestClass: aClassName) or: [
+		  files at: aClassName ifPresent: [ :file | self isTestPackage: file parent ] ifAbsent: [ false ] ]
+]
+
+{ #category : 'testing' }
 BrkTestFiles >> isTestClass: aClassName [
 	"The superclass can come from another project. Then only its name can tell."
 

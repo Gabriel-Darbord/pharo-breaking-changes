@@ -100,6 +100,16 @@ BrkCheck >> deprecations [
 	^ comparison deprecations
 ]
 
+{ #category : 'private' }
+BrkCheck >> explainTests [
+	"The tests also find a kind of break that no file shows."
+
+	tests explainWith: breaks.
+	breaks addAll: tests requiredMessages.
+	self sayWhatIsPublic.
+	tests explainWith: breaks
+]
+
 { #category : 'answer' }
 BrkCheck >> harmlessCount [
 	"How many pieces are gone from the files, but not for a user."
@@ -254,7 +264,7 @@ BrkCheck >> run [
 	progress value: 'Run the old tests with the new code'.
 	tests := BrkOldTests old: old new: new.
 	tests run: workspace testSeconds.
-	tests explainWith: breaks
+	self explainTests
 ]
 
 { #category : 'running' }

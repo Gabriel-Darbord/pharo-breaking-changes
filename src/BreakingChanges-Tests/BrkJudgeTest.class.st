@@ -88,6 +88,26 @@ BrkJudgeTest >> testMissingClass [
 ]
 
 { #category : 'tests' }
+BrkJudgeTest >> testNewMessage [
+
+	| cause |
+	cause := {
+		         ('kind' -> 'new message').
+		         ('class' -> 'CounterMock').
+		         ('selector' -> 'reset') }.
+	self assert: (self find: cause among: { (self break: {
+					  ('kind' -> 'message-required').
+					  ('selector' -> 'reset') }) }).
+	self deny: (self find: cause among: { (self break: {
+					  ('kind' -> 'message-required').
+					  ('selector' -> 'add') }) }).
+	self deny: (self find: cause among: { (self break: {
+					  ('kind' -> 'method-removed').
+					  ('class' -> 'Counter').
+					  ('selector' -> 'reset') }) })
+]
+
+{ #category : 'tests' }
 BrkJudgeTest >> testNumberOfArguments [
 
 	| cause |
