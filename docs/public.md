@@ -23,7 +23,10 @@ The first one that says something decides.
    project uses it. A user can see it only from a subclass or an extension method.
 6. All the rest is public.
 
-Test classes are not compared: nobody outside uses them.
+Test classes and manifests are not compared: nobody outside uses them.
+
+**Another project** that yours loads is public too, because its users get it with
+your project. It is internal when the baseline says that only test packages need it.
 
 The report lists internal changes too, each with the reason. They never change
 the version number.

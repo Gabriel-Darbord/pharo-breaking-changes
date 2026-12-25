@@ -55,6 +55,9 @@ example, a comment or the documentation. The tool takes the call, and the few
 statements before it that it needs. Without a use, the tool asks a question,
 such as `self assert: (Counter canUnderstand: #reset)`.
 
+A proof uses no network. A call that opens a connection is not taken: it would be
+true only as long as a server answers.
+
 The other verdicts are:
 
 - **possible**: no code could show it;

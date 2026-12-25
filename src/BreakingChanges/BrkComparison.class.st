@@ -271,11 +271,13 @@ BrkComparison >> isAddition: aMethod [
 
 { #category : 'testing' }
 BrkComparison >> isCompared: aClass [
-	"Tests and baselines are not code that a user calls. A baseline is compared by its groups, once it is loaded."
+	"Tests and baselines are not code that a user calls, and a manifest only holds settings of the critiques. A baseline is compared by its groups, once it is loaded."
 
-	^ (aClass name beginsWith: 'BaselineOf') not and: [
-			  (aClass name beginsWith: 'ConfigurationOf') not and: [
-				  aClass isTestClass not and: [ aClass isExternal or: [ (aClass version isTestPackage: aClass packageName) not ] ] ] ]
+	(aClass name beginsWith: 'BaselineOf') ifTrue: [ ^ false ].
+	(aClass name beginsWith: 'ConfigurationOf') ifTrue: [ ^ false ].
+	(aClass inheritsFrom: #PackageManifest) ifTrue: [ ^ false ].
+	aClass isTestClass ifTrue: [ ^ false ].
+	^ aClass isExternal or: [ (aClass version isTestPackage: aClass packageName) not ]
 ]
 
 { #category : 'private' }

@@ -172,6 +172,15 @@ BrkComparisonTest >> testExtensionMethodRemoved [
 	self assertOneBreak: '`Integer>>#asCounter` is gone'
 ]
 
+{ #category : 'tests - classes' }
+BrkComparisonTest >> testManifestIsNotCompared [
+
+	old class: #ManifestCounter superclass: #PackageManifest.
+	new class: #ManifestClock superclass: #PackageManifest.
+	self assertEmpty: self breaks.
+	self assertEmpty: (BrkComparison old: old version new: new version) added
+]
+
 { #category : 'tests - replacements' }
 BrkComparisonTest >> testMethodDeprecatedIsNoBreak [
 
