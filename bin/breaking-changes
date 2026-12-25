@@ -78,6 +78,15 @@ full_name() { # a file that exists
 
 # --- install
 
+download_one() { # Pharo version, name of the file, folder
+	say "download $2 for Pharo $1"
+	curl -fsSL --retry 3 -o "$3.zip" "https://files.pharo.org/get-files/${1}0/$2.zip" ||
+		die "cannot download Pharo $1"
+	mkdir -p "$3"
+	unzip -q "$3.zip" -d "$3" || die "cannot unpack $2.zip"
+	rm -f "$3.zip"
+}
+
 download() { # Pharo version, folder
 	case $(uname -s) in
 		Darwin) system=Darwin ;;
@@ -88,18 +97,15 @@ download() { # Pharo version, folder
 		arm64 | aarch64) processor=arm64 ;;
 		*) processor=x86_64 ;;
 	esac
-	for file in "pharoImage-$processor" "pharo-vm-$system-$processor-stable"; do
-		say "download $file for Pharo $1"
-		curl -fsSL --retry 3 -o "$2/$file.zip" "https://files.pharo.org/get-files/${1}0/$file.zip" ||
-			die "cannot download Pharo $1"
-		mkdir -p "$2/$file"
-		unzip -q "$2/$file.zip" -d "$2/$file" || die "cannot unpack $file.zip"
-	done
-	image=$(find "$2/pharoImage-$processor" -name '*.image' | head -n 1)
+	# The names are short: the virtual machine cannot load a library whose name with
+	# its folders has more than 255 characters.
+	download_one "$1" "pharoImage-$processor" "$2/image"
+	download_one "$1" "pharo-vm-$system-$processor-stable" "$2/vm"
+	image=$(find "$2/image" -name '*.image' | head -n 1)
 	if [ "$system" = Darwin ]; then
-		vm=$(find "$2/pharo-vm-$system-$processor-stable" -path '*/Contents/MacOS/Pharo' | head -n 1)
+		vm=$(find "$2/vm" -path '*/Contents/MacOS/Pharo' | head -n 1)
 	else
-		vm=$(find "$2/pharo-vm-$system-$processor-stable" -name pharo -type f | head -n 1)
+		vm=$(find "$2/vm" -name pharo -type f | head -n 1)
 	fi
 }
 

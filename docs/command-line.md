@@ -20,6 +20,10 @@ bin/breaking-changes install --vm /path/to/pharo --image /path/to/Pharo.image
 All goes to the folder `local/` of this repository. To use another folder, set
 the variable `BREAKING_CHANGES_LOCAL`. To remove the tool, delete the folder.
 
+Do not choose a folder with a very long name. The virtual machine cannot load a
+library whose name, with all its folders, has more than 255 characters. The
+image then *does not start*.
+
 The tool itself runs in the version that you installed last. Each comparison
 runs in **every** version that is installed, unless `--pharo` chooses.
 
