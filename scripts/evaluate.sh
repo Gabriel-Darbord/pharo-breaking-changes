@@ -8,7 +8,8 @@
 # after the other: two images must not change the same clone of a dependency.
 #
 # A pair that already has a result is not run again: delete its file in
-# <work folder>/results to repeat it. docs/evaluation.md explains the results.
+# <work folder>/results to repeat it. The last step writes evaluation/results.md
+# from all the results of the folder. docs/evaluation.md explains them.
 set -eu
 
 pharo() { # script
@@ -60,3 +61,8 @@ while read -r each; do
 	grep "_$each\$" "$work/names.txt" | while read -r name; do run_pair "$name"; done &
 done < "$work/versions.txt"
 wait
+
+cat > "$work/tool/write.st" <<TEXT
+BrkEvaluation writeFrom: '$work/results' to: '$home/evaluation/results.md'
+TEXT
+pharo --quit write.st

@@ -29,13 +29,16 @@ BrkGroupReduced >> kind [
 BrkGroupReduced >> questions [
 	"A package can also come because another one requires it."
 
-	^ { (BrkSnippet question: ('| version names index |
+	^ { (BrkSnippet question: ('| version needs names index |
 version := BaselineOf{1} version.
+needs := Dictionary new.
+version packages do: [ :each | needs at: each name asString put: (each requires ifNil: [ #() ]) , (each includes ifNil: [ #() ]) ].
+version groups do: [ :each | needs at: each name asString put: (each includes ifNil: [ #() ]) ].
 names := OrderedCollection with: {2}.
 index := 1.
 [ index <= names size ] whileTrue: [
-	(version packagesForSpecNamed: (names at: index)) do: [ :package |
-		names addAll: ((package requires copyWith: package name) reject: [ :each | names includes: each ]) ].
+	(needs at: (names at: index) ifAbsent: [ #() ]) do: [ :each |
+		(names includes: each asString) ifFalse: [ names add: each asString ] ].
 	index := index + 1 ].
 self assert: (names includes: {3})' format: {
 				    details.

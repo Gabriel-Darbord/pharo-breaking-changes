@@ -176,11 +176,12 @@ BrkWorker >> nameOf: aCompiledMethod [
 
 { #category : 'private' }
 BrkWorker >> namesNeededBy: aName in: aMetacelloVersion [
-	"All that comes with a package: what it requires, and what that requires or includes."
+	"All that comes with a package or a group: what it requires or includes, and what that requires or includes."
 
 	| needs names index |
 	needs := Dictionary new.
-	aMetacelloVersion packages do: [ :each | needs at: each name asString put: (each requires ifNil: [ #(  ) ]) ].
+	aMetacelloVersion packages do: [ :each |
+		needs at: each name asString put: (each requires ifNil: [ #(  ) ]) , (each includes ifNil: [ #(  ) ]) ].
 	aMetacelloVersion groups do: [ :each | needs at: each name asString put: (each includes ifNil: [ #(  ) ]) ].
 	names := OrderedCollection with: aName.
 	index := 1.
@@ -219,16 +220,8 @@ BrkWorker >> packagesBroughtBy: aClassName [
 BrkWorker >> packagesFor: aGroupName in: aMetacelloVersion [
 	"All that a user gets with a group, also the packages that others require."
 
-	| names index |
-	names := OrderedCollection with: aGroupName asString.
-	index := 1.
-	[ index <= names size ] whileTrue: [
-			([ aMetacelloVersion packagesForSpecNamed: (names at: index) ]
-				 on: Error
-				 do: [ :error | #(  ) ]) do: [ :package |
-					{ package name } , (package requires ifNil: [ #(  ) ]) do: [ :each |
-						(names includes: each asString) ifFalse: [ names add: each asString ] ] ].
-			index := index + 1 ].
+	| names |
+	names := self namesNeededBy: aGroupName asString in: aMetacelloVersion.
 	^ (aMetacelloVersion packages collect: [ :each | each name asString ] as: Array) select: [ :each | names includes: each ]
 ]
 
