@@ -33,10 +33,11 @@ BrkSnippet class >> question: aString [
 	^ self question: aString expecting: #( 'Assertion failed' )
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'instance creation' }
 BrkSnippet class >> question: aString expecting: someStrings [
+	"The loss is shown only when the error holds one of these texts."
 
-	^ (self code: aString origin: 'a question to the class')
+	^ (self code: aString origin: 'a question that this tool asks')
 		  expected: someStrings;
 		  yourself
 ]
