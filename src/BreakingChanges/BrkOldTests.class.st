@@ -133,6 +133,8 @@ BrkOldTests >> setOld: aLoadedVersion new: anotherLoadedVersion [
 
 	old := aLoadedVersion.
 	new := anotherLoadedVersion.
+	oldResults := Dictionary new.
+	newResults := Dictionary new.
 	failures := OrderedCollection new.
 	unstable := OrderedCollection new
 ]

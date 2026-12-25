@@ -58,11 +58,11 @@ BrkWorker >> describe [
 	self answer: { ('packages' -> (version packages collect: [ :each | each name asString ] as: Array)) }.
 	self answer: { ('loaded' -> self loadedPackageNames) }.
 	self answer: { ('contents' -> (self contentsOfGroupsIn: version)) }.
-	self answer: { ('dependencies' -> (version projects collect: [ :each | self describeDependency: each ] as: Array)) }
+	self answer: { ('dependencies' -> (version projects collect: [ :each | self describeDependency: each in: version ] as: Array)) }
 ]
 
 { #category : 'private' }
-BrkWorker >> describeDependency: aProjectSpec [
+BrkWorker >> describeDependency: aProjectSpec in: aMetacelloVersion [
 
 	^ OrderedDictionary new
 		  at: 'name' put: aProjectSpec name asString;
@@ -76,6 +76,7 @@ BrkWorker >> describeDependency: aProjectSpec [
 				   asString ]
 				   on: Error
 				   do: [ :error | '' ]);
+		  at: 'neededBy' put: (self packagesThatNeed: aProjectSpec name asString in: aMetacelloVersion);
 		  yourself
 ]
 
@@ -170,6 +171,23 @@ BrkWorker >> nameOf: aCompiledMethod [
 ]
 
 { #category : 'private' }
+BrkWorker >> namesNeededBy: aName in: aMetacelloVersion [
+	"All that comes with a package: what it requires, and what that requires or includes."
+
+	| needs names index |
+	needs := Dictionary new.
+	aMetacelloVersion packages do: [ :each | needs at: each name asString put: (each requires ifNil: [ #(  ) ]) ].
+	aMetacelloVersion groups do: [ :each | needs at: each name asString put: (each includes ifNil: [ #(  ) ]) ].
+	names := OrderedCollection with: aName.
+	index := 1.
+	[ index <= names size ] whileTrue: [
+			(needs at: (names at: index) ifAbsent: [ #(  ) ]) do: [ :each |
+				(names includes: each asString) ifFalse: [ names add: each asString ] ].
+			index := index + 1 ].
+	^ names
+]
+
+{ #category : 'private' }
 BrkWorker >> packageOrganizer [
 
 	^ self class environment packageOrganizer
@@ -190,6 +208,13 @@ BrkWorker >> packagesFor: aGroupName in: aMetacelloVersion [
 						(names includes: each asString) ifFalse: [ names add: each asString ] ] ].
 			index := index + 1 ].
 	^ (aMetacelloVersion packages collect: [ :each | each name asString ] as: Array) select: [ :each | names includes: each ]
+]
+
+{ #category : 'private' }
+BrkWorker >> packagesThatNeed: aName in: aMetacelloVersion [
+
+	^ (aMetacelloVersion packages collect: [ :each | each name asString ] as: Array) select: [ :each |
+		  (self namesNeededBy: each in: aMetacelloVersion) includes: aName ]
 ]
 
 { #category : 'jobs' }

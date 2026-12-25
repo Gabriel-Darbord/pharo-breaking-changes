@@ -1,0 +1,89 @@
+Class {
+	#name : 'BrkVisibilityRulesTest',
+	#superclass : 'TestCase',
+	#instVars : [
+		'builder'
+	],
+	#category : 'BreakingChanges-Tests',
+	#package : 'BreakingChanges-Tests'
+}
+
+{ #category : 'private' }
+BrkVisibilityRulesTest >> isPublic: aSelector with: associations [
+
+	^ ((self rulesWith: associations) visibilityOfMethod:
+		   ((builder version classNamed: #Counter) localMethod: aSelector classSide: false)) isPublic
+]
+
+{ #category : 'private' }
+BrkVisibilityRulesTest >> rulesWith: associations [
+
+	^ BrkVisibilityRules version: builder version settings: (BrkSettings from: associations asDictionary)
+]
+
+{ #category : 'running' }
+BrkVisibilityRulesTest >> setUp [
+
+	super setUp.
+	builder := BrkVersionBuilder new.
+	builder class: #Counter superclass: #Object slots: #( count )
+]
+
+{ #category : 'tests' }
+BrkVisibilityRulesTest >> testExamplesAreInternal [
+
+	builder
+		package: 'Counter-Examples';
+		class: #CounterDemo.
+	self deny: ((self rulesWith: #(  )) visibilityOfClass: (builder version classNamed: #CounterDemo)) isPublic
+]
+
+{ #category : 'tests' }
+BrkVisibilityRulesTest >> testMethodInNoPrivateProtocolIsPublic [
+
+	builder method: 'add ^ 1' in: #Counter.
+	self assert: (self isPublic: #add with: #(  ))
+]
+
+{ #category : 'tests' }
+BrkVisibilityRulesTest >> testMethodInPrivateProtocolIsInternal [
+
+	builder method: 'add ^ 1' in: #Counter protocol: 'private - adding'.
+	self deny: (self isPublic: #add with: #(  ))
+]
+
+{ #category : 'tests' }
+BrkVisibilityRulesTest >> testPrivateMethodThatATestUsesIsPublic [
+
+	builder
+		method: 'addSome ^ 1' in: #Counter protocol: 'private';
+		package: 'Counter-Tests';
+		class: #CounterTest superclass: #TestCase;
+		method: 'testAdd self assert: Counter new addSome equals: 1' in: #CounterTest.
+	self assert: (self isPublic: #addSome with: #(  ))
+]
+
+{ #category : 'tests' }
+BrkVisibilityRulesTest >> testSettingsDecideFirst [
+
+	builder method: 'add ^ 1' in: #Counter.
+	self deny: (self isPublic: #add with: { ('internal' -> #( 'Counter>>#add' )) }).
+	self assert: (self isPublic: #add with: {
+				 ('internal' -> #( 'Counter*' )).
+				 ('public' -> #( 'Counter>>#add' )) })
+]
+
+{ #category : 'tests' }
+BrkVisibilityRulesTest >> testSlotIsInternalWithoutUser [
+
+	self deny: ((self rulesWith: #(  )) visibilityOfVariable: #count in: (builder version classNamed: #Counter)) isPublic
+]
+
+{ #category : 'tests' }
+BrkVisibilityRulesTest >> testSlotThatASubclassUsesIsPublic [
+
+	builder
+		class: #BigCounter superclass: #Counter;
+		method: 'grow count := count * 2' in: #BigCounter.
+	self assert: ((self rulesWith: #(  )) visibilityOfVariable: #count in: (builder version classNamed: #Counter)) isPublic
+]

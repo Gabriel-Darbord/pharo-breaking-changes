@@ -38,23 +38,11 @@ BrkBaselineComparison >> breaksFor: names kind: aKind [
 
 { #category : 'private' }
 BrkBaselineComparison >> changedDependencies [
-	"In words: `Seaside3` from v3.5.x to v3.6.x."
+	"The names of the baselines whose place changed or is gone. The images can also differ without that, because a branch moved."
 
-	| before now changed |
-	before := (self placesOf: old) asArray asDictionary.
+	| now |
 	now := (self placesOf: new) asArray asDictionary.
-	changed := OrderedCollection new.
-	before associations sorted do: [ :each |
-			| name place |
-			name := each key copyReplaceAll: 'BaselineOf' with: ''.
-			place := now at: each key ifAbsent: [ nil ].
-			place ifNil: [ changed add: ('`{1}` is gone' format: { name }) ].
-			(place isNil or: [ place = each value ]) ifFalse: [
-					changed add: ('`{1}` goes from {2} to {3}' format: {
-								 name.
-								 (self referenceIn: each value).
-								 (self referenceIn: place) }) ] ].
-	^ changed ifEmpty: [ 'A project that this one loads has another version' ] ifNotEmpty: [ ', ' join: changed ]
+	^ (self placesOf: old) asArray sorted select: [ :each | (now at: each key ifAbsent: [ nil ]) ~= each value ]
 ]
 
 { #category : 'comparison' }
@@ -72,19 +60,40 @@ BrkBaselineComparison >> contentBreaks [
 	^ breaks
 ]
 
-{ #category : 'private' }
+{ #category : 'comparison' }
 BrkBaselineComparison >> dependencyBreaks [
 	"The images say what each version of the other projects has. When both loaded the same packages from the same places, there is nothing to compare."
 
-	| losses |
+	| losses changed |
 	self hasSameDependencies ifTrue: [ ^ #(  ) ].
-	losses := (BrkComparison old: old dependencyVersion new: new dependencyVersion) breaks select: [ :each |
-		          #( 'class-removed' 'method-removed' ) includes: each kind ].
+	losses := self publicLossesFrom: old dependencyVersion to: new dependencyVersion.
 	losses ifEmpty: [ ^ #(  ) ].
+	changed := self changedDependencies.
 	^ { (BrkDependencyBreak new
-		   name: self changedDependencies kind: #dependency details: '';
+		   name: (self descriptionOf: changed) kind: #dependency details: '';
 		   losses: losses;
+		   neededBy: (self packagesThatNeed: (changed collect: [ :each | each key ]));
 		   yourself) }
+]
+
+{ #category : 'private' }
+BrkBaselineComparison >> descriptionOf: changedPlaces [
+	"In words: `Seaside3` from v3.5.x to v3.6.x."
+
+	| now |
+	changedPlaces ifEmpty: [ ^ 'A project that this one loads has another version' ].
+	now := (self placesOf: new) asArray asDictionary.
+	^ ', ' join: (changedPlaces collect: [ :each |
+				   | name |
+				   name := each key copyReplaceAll: 'BaselineOf' with: ''.
+				   now
+					   at: each key
+					   ifPresent: [ :place |
+							   '`{1}` goes from {2} to {3}' format: {
+									   name.
+									   (self referenceIn: each value).
+									   (self referenceIn: place) } ]
+					   ifAbsent: [ '`{1}` is gone' format: { name } ] ])
 ]
 
 { #category : 'private' }
@@ -108,9 +117,29 @@ BrkBaselineComparison >> nameBreaks [
 ]
 
 { #category : 'private' }
+BrkBaselineComparison >> packagesThatNeed: projectNames [
+	"Without the tests. When no place changed, any dependency can be the one, and then all count."
+
+	| dependencies |
+	dependencies := projectNames
+		                ifEmpty: [ old dependencies ]
+		                ifNotEmpty: [ old dependencies select: [ :each | projectNames includes: (each at: 'project') ] ].
+	^ (dependencies flatCollect: [ :each | each at: 'neededBy' ]) reject: [ :each | old version isTestPackage: each ]
+]
+
+{ #category : 'private' }
 BrkBaselineComparison >> placesOf: aLoadedVersion [
 
 	^ aLoadedVersion dependencies collect: [ :each | (each at: 'project') -> (each at: 'repository') ] as: Set
+]
+
+{ #category : 'private' }
+BrkBaselineComparison >> publicLossesFrom: aVersion to: anotherVersion [
+
+	| rules |
+	rules := BrkVisibilityRules version: aVersion settings: BrkSettings new.
+	^ (BrkComparison old: aVersion new: anotherVersion) breaks select: [ :each |
+		  (#( 'class-removed' 'method-removed' ) includes: each kind) and: [ (each visibilityIn: rules) isPublic ] ]
 ]
 
 { #category : 'private' }
@@ -119,9 +148,11 @@ BrkBaselineComparison >> referenceIn: aRepositoryDescription [
 
 	| parts |
 	parts := aRepositoryDescription copyAfter: $:.
-	^ (parts includes: $:)
-		  ifTrue: [ parts copyAfter: $: ]
-		  ifFalse: [ aRepositoryDescription ]
+	(parts includes: $:) ifFalse: [ ^ aRepositoryDescription ].
+	parts := parts copyAfter: $:.
+	^ (parts includes: $/)
+		  ifTrue: [ parts copyUpToLast: $/ ]
+		  ifFalse: [ parts ]
 ]
 
 { #category : 'initialization' }

@@ -1,0 +1,102 @@
+Class {
+	#name : 'BrkJudgeTest',
+	#superclass : 'TestCase',
+	#category : 'BreakingChanges-Tests',
+	#package : 'BreakingChanges-Tests'
+}
+
+{ #category : 'private' }
+BrkJudgeTest >> break: associations [
+
+	^ ({ ('verdict' -> 'certain') } , associations) asDictionary
+]
+
+{ #category : 'private' }
+BrkJudgeTest >> find: aCause among: breaks [
+
+	^ (BrkJudge new setAnswer: { ('breaks' -> breaks) } asDictionary) isFound: aCause asDictionary
+]
+
+{ #category : 'tests' }
+BrkJudgeTest >> testBehaviourIsNotLookedFor [
+
+	self assert: (self find: { ('kind' -> 'behaviour') } among: #(  )) isNil
+]
+
+{ #category : 'tests' }
+BrkJudgeTest >> testHarmlessBreakIsNoAnswer [
+
+	self deny: (self
+			 find: {
+					 ('kind' -> 'missing class').
+					 ('class' -> 'Clock') }
+			 among: { {
+					 ('verdict' -> 'harmless').
+					 ('kind' -> 'class-removed').
+					 ('class' -> 'Clock') } asDictionary })
+]
+
+{ #category : 'tests' }
+BrkJudgeTest >> testMessageNotUnderstood [
+
+	| cause |
+	cause := {
+		         ('kind' -> 'message not understood').
+		         ('class' -> 'BigCounter').
+		         ('selector' -> 'add:').
+		         ('ancestors' -> #( 'BigCounter' 'Counter' 'Object' )) }.
+	self assert: (self find: cause among: { (self break: {
+					  ('kind' -> 'method-removed').
+					  ('class' -> 'Counter').
+					  ('selector' -> 'add:') }) }).
+	self assert: (self find: cause among: { (self break: {
+					  ('kind' -> 'dependency-changed').
+					  ('lost' -> #( 'Counter>>#add:' )) }) }).
+	self assert: (self find: cause among: { (self break: {
+					  ('kind' -> 'ancestor-lost').
+					  ('class' -> 'BigCounter').
+					  ('lost' -> #( 'add:' )) }) }).
+	self deny: (self find: cause among: { (self break: {
+					  ('kind' -> 'method-removed').
+					  ('class' -> 'Clock').
+					  ('selector' -> 'add:') }) }).
+	self deny: (self find: cause among: { (self break: {
+					  ('kind' -> 'method-removed').
+					  ('class' -> 'Counter').
+					  ('selector' -> 'drop') }) })
+]
+
+{ #category : 'tests' }
+BrkJudgeTest >> testMissingClass [
+
+	| cause |
+	cause := {
+		         ('kind' -> 'missing class').
+		         ('class' -> 'Clock') }.
+	self assert: (self find: cause among: { (self break: {
+					  ('kind' -> 'class-removed').
+					  ('class' -> 'Clock') }) }).
+	self assert: (self find: cause among: { (self break: {
+					  ('kind' -> 'dependency-changed').
+					  ('lost' -> #( 'Clock' )) }) }).
+	self deny: (self find: cause among: { (self break: {
+					  ('kind' -> 'class-removed').
+					  ('class' -> 'Counter') }) })
+]
+
+{ #category : 'tests' }
+BrkJudgeTest >> testNumberOfArguments [
+
+	| cause |
+	cause := {
+		         ('kind' -> 'number of arguments').
+		         ('stack' -> #( 'BlockClosure>>#numArgsError:' 'Counter>>#do:' )) }.
+	self assert: (self find: cause among: { (self break: {
+					  ('kind' -> 'block-arguments-changed').
+					  ('class' -> 'Counter').
+					  ('selector' -> 'do:') }) }).
+	self deny: (self find: cause among: { (self break: {
+					  ('kind' -> 'block-arguments-changed').
+					  ('class' -> 'Counter').
+					  ('selector' -> 'collect:') }) })
+]

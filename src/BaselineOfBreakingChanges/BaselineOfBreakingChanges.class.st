@@ -32,13 +32,15 @@ BaselineOfBreakingChanges >> baseline: spec [
 				package: 'BreakingChanges' with: [ spec requires: 'BreakingChanges-Worker' ];
 				package: 'BreakingChanges-CommandLine' with: [ spec requires: 'BreakingChanges' ];
 				package: 'BreakingChanges-UI' with: [ spec requires: 'BreakingChanges' ];
-				package: 'BreakingChanges-Evaluation' with: [ spec requires: 'BreakingChanges' ];
-				package: 'BreakingChanges-Tests' with: [ spec requires: #( 'BreakingChanges-CommandLine' 'BreakingChanges-UI' ) ].
+				package: 'BreakingChanges-Judge';
+				package: 'BreakingChanges-Evaluation' with: [ spec requires: #( 'BreakingChanges' 'BreakingChanges-Judge' ) ];
+				package: 'BreakingChanges-Tests'
+				with: [ spec requires: #( 'BreakingChanges-CommandLine' 'BreakingChanges-UI' 'BreakingChanges-Evaluation' ) ].
 			spec
 				group: 'Core' with: #( 'BreakingChanges' );
 				group: 'CommandLine' with: #( 'Core' 'BreakingChanges-CommandLine' );
 				group: 'UI' with: #( 'Core' 'BreakingChanges-UI' );
 				group: 'default' with: #( 'CommandLine' 'UI' );
-				group: 'Tests' with: #( 'default' 'BreakingChanges-Tests' );
-				group: 'Evaluation' with: #( 'Tests' 'BreakingChanges-Evaluation' ) ]
+				group: 'Evaluation' with: #( 'Core' 'BreakingChanges-Evaluation' );
+				group: 'Tests' with: #( 'default' 'Evaluation' 'BreakingChanges-Tests' ) ]
 ]
