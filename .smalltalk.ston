@@ -1,0 +1,13 @@
+SmalltalkCISpec {
+  #loading : [
+    SCIMetacelloLoadSpec {
+      #baseline : 'BreakingChanges',
+      #directory : 'src',
+      #load : [ 'Tests' ],
+      #platforms : [ #pharo ]
+    }
+  ],
+  #testing : {
+    #packages : [ 'BreakingChanges-Tests' ]
+  }
+}

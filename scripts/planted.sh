@@ -18,7 +18,7 @@ failed=0
 for folder in "$home"/planted/*/; do
 	case=$(basename "$folder")
 	status=0
-	"$home/bin/breaking-changes" compare "$folder/old" "$folder/new" --output "$output/$case" "$@" \
+	"$home/bin/breaking-changes" compare "${folder}old" "${folder}new" --output "$output/$case" "$@" \
 		> "$output/$case.log" 2>&1 || status=$?
 	if [ "$status" != 1 ]; then
 		echo "failed $case: the status is $status, not 1"

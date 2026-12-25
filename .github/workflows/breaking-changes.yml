@@ -1,0 +1,92 @@
+name: Breaking changes
+
+# For the projects that use this tool: docs/github-actions.md describes it. It
+# compares two versions, and only passes or fails.
+on:
+  workflow_call:
+    inputs:
+      allow:
+        description: The level that passes, one of patch, minor and major.
+        type: string
+        default: minor
+      next:
+        description: The version number that must be honest, instead of a level.
+        type: string
+        default: ''
+      old:
+        description: The old version, a tag, a commit or a folder. Else the last tag.
+        type: string
+        default: ''
+      new:
+        description: The new version. Else the files of the commit.
+        type: string
+        default: ''
+      project:
+        description: The folder of the project in the repository.
+        type: string
+        default: .
+      pharo:
+        description: The version of Pharo, such as 13.
+        type: string
+        default: '13'
+      groups:
+        description: The groups of the baseline to load, such as Core,Tests.
+        type: string
+        default: ''
+      tool:
+        description: The branch, tag or commit of the tool.
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: Compare with the old version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Get the project, with its tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: project
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Get the tool
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Gabriel-Darbord/pharo-breaking-changes
+          ref: ${{ inputs.tool }}
+          path: tool
+          persist-credentials: false
+      - name: Install the tool
+        env:
+          PHARO: ${{ inputs.pharo }}
+        run: tool/bin/breaking-changes install "$PHARO"
+      - name: Compare the two versions
+        env:
+          ALLOW: ${{ inputs.allow }}
+          NEXT: ${{ inputs.next }}
+          OLD: ${{ inputs.old }}
+          NEW: ${{ inputs.new }}
+          PROJECT: ${{ inputs.project }}
+          GROUPS_TO_LOAD: ${{ inputs.groups }}
+        run: |
+          set -- --output "$RUNNER_TEMP/answer"
+          if [ -n "$NEXT" ]; then set -- "$@" --next "$NEXT"; else set -- "$@" --allow "$ALLOW"; fi
+          [ -z "$GROUPS_TO_LOAD" ] || set -- "$@" --groups "$GROUPS_TO_LOAD"
+          if [ -n "$NEW" ] && [ -z "$OLD" ]; then
+            echo 'The input new needs the input old.' >&2
+            exit 2
+          fi
+          [ -z "$NEW" ] || set -- "$NEW" "$@"
+          [ -z "$OLD" ] || set -- "$OLD" "$@"
+          cd "$GITHUB_WORKSPACE/project/$PROJECT"
+          "$GITHUB_WORKSPACE/tool/bin/breaking-changes" compare "$@"
+      - name: Show the report on the page of the run
+        if: always()
+        run: |
+          for report in "$RUNNER_TEMP"/answer/pharo-*/report.md; do
+            [ ! -f "$report" ] || head -c 900000 "$report" >> "$GITHUB_STEP_SUMMARY"
+          done

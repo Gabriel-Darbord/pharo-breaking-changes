@@ -1,0 +1,46 @@
+name: Checks
+
+# What is checked on one version of Pharo. ci.yml and optional.yml call it, so
+# that the steps are written once.
+on:
+  workflow_call:
+    inputs:
+      pharo:
+        description: The version, as bin/breaking-changes names it, such as 13.
+        type: string
+        required: true
+      smalltalk:
+        description: The same version, as smalltalkCI names it.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hpi-swa/setup-smalltalkCI@c0a3a3b942ac515b6c3846ca2f65802d353757ef # 1.6.3
+        with:
+          smalltalk-image: ${{ inputs.smalltalk }}
+      - run: smalltalkci -s ${{ inputs.smalltalk }}
+        shell: bash
+        timeout-minutes: 15
+
+  planted:
+    name: Planted changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the tool
+        run: bin/breaking-changes install ${{ inputs.pharo }}
+      - name: Show what the installation said
+        if: failure()
+        run: cat local/install.log
+      - name: Find the planted changes, and not their twins
+        run: scripts/planted.sh "$RUNNER_TEMP/planted"
