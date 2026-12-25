@@ -84,9 +84,11 @@ BrkWorkspace >> initialize [
 ]
 
 { #category : 'loading' }
-BrkWorkspace >> load: aVersion named: aName [
+BrkWorkspace >> load: aVersion named: aName with: names [
+	"The names are the groups and packages that the other version loaded, or nil."
 
 	^ (BrkLoadedVersion workspace: self version: aVersion named: aName)
+		  alsoLoad: names;
 		  load;
 		  yourself
 ]
@@ -139,6 +141,14 @@ BrkWorkspace >> testSeconds [
 BrkWorkspace >> testSeconds: anInteger [
 
 	testSeconds := anInteger
+]
+
+{ #category : 'loading' }
+BrkWorkspace >> useSettings: someSettings [
+	"What the caller already chose wins."
+
+	baselineName ifNil: [ baselineName := someSettings baselineName ].
+	groups ifNil: [ groups := someSettings groups ]
 ]
 
 { #category : 'loading' }

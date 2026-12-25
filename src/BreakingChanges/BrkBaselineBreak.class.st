@@ -72,8 +72,7 @@ BrkBaselineBreak >> sentence [
 	^ ({
 		   (#baseline -> 'The baseline `{1}` is gone').
 		   (#group -> 'The baseline no longer has the group `{1}`').
-		   (#package -> 'The baseline no longer has the package `{1}`').
-		   (#pharo -> 'The project no longer loads in Pharo {1}: {2}') } asDictionary at: nameKind) format: {
+		   (#package -> 'The baseline no longer has the package `{1}`') } asDictionary at: nameKind) format: {
 			  name.
 			  details }
 ]

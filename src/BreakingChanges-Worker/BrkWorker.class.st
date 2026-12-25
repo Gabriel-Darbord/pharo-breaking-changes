@@ -40,6 +40,15 @@ BrkWorker >> ask [
 ]
 
 { #category : 'jobs' }
+BrkWorker >> contentsOfGroupsIn: aMetacelloVersion [
+
+	| contents |
+	contents := OrderedDictionary new.
+	aMetacelloVersion groups do: [ :each | contents at: each name asString put: (self packagesFor: each name in: aMetacelloVersion) ].
+	^ contents
+]
+
+{ #category : 'jobs' }
 BrkWorker >> describe [
 	"What the baseline says once it is loaded, and the names of the packages that came with it."
 
@@ -48,6 +57,7 @@ BrkWorker >> describe [
 	self answer: { ('groups' -> (version groups collect: [ :each | each name asString ] as: Array)) }.
 	self answer: { ('packages' -> (version packages collect: [ :each | each name asString ] as: Array)) }.
 	self answer: { ('loaded' -> self loadedPackageNames) }.
+	self answer: { ('contents' -> (self contentsOfGroupsIn: version)) }.
 	self answer: { ('dependencies' -> (version projects collect: [ :each | self describeDependency: each ] as: Array)) }
 ]
 
@@ -165,13 +175,31 @@ BrkWorker >> packageOrganizer [
 	^ self class environment packageOrganizer
 ]
 
-{ #category : 'running' }
+{ #category : 'jobs' }
+BrkWorker >> packagesFor: aGroupName in: aMetacelloVersion [
+	"All that a user gets with a group, also the packages that others require."
+
+	| names index |
+	names := OrderedCollection with: aGroupName asString.
+	index := 1.
+	[ index <= names size ] whileTrue: [
+			([ aMetacelloVersion packagesForSpecNamed: (names at: index) ]
+				 on: Error
+				 do: [ :error | #(  ) ]) do: [ :package |
+					{ package name } , (package requires ifNil: [ #(  ) ]) do: [ :each |
+						(names includes: each asString) ifFalse: [ names add: each asString ] ] ].
+			index := index + 1 ].
+	^ (aMetacelloVersion packages collect: [ :each | each name asString ] as: Array) select: [ :each | names includes: each ]
+]
+
+{ #category : 'jobs' }
 BrkWorker >> runJob: aDictionary [
-	"The last line says that nothing stopped me."
+	"The first line says that the image starts, the last one that nothing stopped me."
 
 	job := aDictionary.
 	(job at: 'output') asFileReference writeStreamDo: [ :stream |
 			output := stream.
+			self answer: { ('job' -> (job at: 'job')) }.
 			self perform: (job at: 'job') asSymbol.
 			self answer: { ('done' -> true) } ]
 ]

@@ -256,15 +256,17 @@ BrkComparison >> exception: aClassName isKindOf: anAncestorName [
 		  ifNotNil: [ :class | class allSuperclasses anySatisfy: [ :each | each name = anAncestorName ] ]
 ]
 
-{ #category : 'testing' }
+{ #category : 'private' }
 BrkComparison >> isAddition: aMethod [
+	"A method that every object has already, such as `printOn:` or `initialize`, is nothing new to call."
 
 	^ (new isTestPackage: aMethod packageName) not and: [
 			  (aMethod protocol includesSubstring: 'private') not and: [
-					  (self isNewMethod: aMethod) and: [
-							  (old classNamed: aMethod className)
-								  ifNil: [ true ]
-								  ifNotNil: [ :class | (class lookup: aMethod selector classSide: aMethod isClassSide) isNil ] ] ] ]
+					  (self isKnownByAll: aMethod) not and: [
+							  (self isNewMethod: aMethod) and: [
+									  (old classNamed: aMethod className)
+										  ifNil: [ true ]
+										  ifNotNil: [ :class | (class lookup: aMethod selector classSide: aMethod isClassSide) isNil ] ] ] ] ]
 ]
 
 { #category : 'testing' }
@@ -274,6 +276,14 @@ BrkComparison >> isCompared: aClass [
 	^ (aClass name beginsWith: 'BaselineOf') not and: [
 			  (aClass name beginsWith: 'ConfigurationOf') not and: [
 				  aClass isTestClass not and: [ aClass isExternal or: [ (aClass version isTestPackage: aClass packageName) not ] ] ] ]
+]
+
+{ #category : 'private' }
+BrkComparison >> isKnownByAll: aMethod [
+
+	^ aMethod isClassSide
+		  ifTrue: [ Object class canUnderstand: aMethod selector ]
+		  ifFalse: [ Object canUnderstand: aMethod selector ]
 ]
 
 { #category : 'testing' }

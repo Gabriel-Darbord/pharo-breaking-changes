@@ -203,3 +203,10 @@ BrkBreak >> visibility: aVisibility [
 
 	visibility := aVisibility
 ]
+
+{ #category : 'visibility' }
+BrkBreak >> visibilityIn: someRules [
+	"What stands in a baseline is made for users."
+
+	^ BrkVisibility public: 'a baseline is written for users'
+]

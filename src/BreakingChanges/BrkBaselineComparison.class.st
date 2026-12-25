@@ -21,10 +21,10 @@ BrkBaselineComparison class >> old: aLoadedVersion new: anotherLoadedVersion [
 	^ self new setOld: aLoadedVersion new: anotherLoadedVersion
 ]
 
-{ #category : 'accessing' }
+{ #category : 'comparison' }
 BrkBaselineComparison >> breaks [
 
-	^ self nameBreaks , self dependencyBreaks
+	^ self nameBreaks , self contentBreaks , self dependencyBreaks
 ]
 
 { #category : 'private' }
@@ -55,6 +55,21 @@ BrkBaselineComparison >> changedDependencies [
 								 (self referenceIn: each value).
 								 (self referenceIn: place) }) ] ].
 	^ changed ifEmpty: [ 'A project that this one loads has another version' ] ifNotEmpty: [ ', ' join: changed ]
+]
+
+{ #category : 'comparison' }
+BrkBaselineComparison >> contentBreaks [
+	"Only for a package that the new baseline still names. One that is gone is said once."
+
+	| breaks |
+	old baselineName = new baselineName ifFalse: [ ^ #(  ) ].
+	breaks := OrderedCollection new.
+	old groupContents keysAndValuesDo: [ :group :packages |
+			new groupContents at: group ifPresent: [ :now |
+					packages do: [ :each |
+							((new declaredPackageNames includes: each) and: [ (now includes: each) not ]) ifTrue: [
+								breaks add: (BrkGroupReduced new group: group package: each baseline: old baselineName) ] ] ] ].
+	^ breaks
 ]
 
 { #category : 'private' }

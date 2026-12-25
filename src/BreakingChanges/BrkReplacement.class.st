@@ -49,6 +49,13 @@ BrkReplacement class >> text: aString [
 		  yourself
 ]
 
+{ #category : 'accessing' }
+BrkReplacement >> advice [
+	"What a user must know, without how the tool knows it."
+
+	^ className ifNil: [ reason ] ifNotNil: [ 'Use {1}' format: { self text } ]
+]
+
 { #category : 'converting' }
 BrkReplacement >> asJSON [
 
@@ -77,6 +84,13 @@ BrkReplacement >> isAutomatic [
 	"Pharo can do the change by itself."
 
 	^ pattern isNotNil
+]
+
+{ #category : 'accessing' }
+BrkReplacement >> isMessage [
+	"My patterns can also be names of classes."
+
+	^ pattern isNotNil and: [ pattern includes: $` ]
 ]
 
 { #category : 'accessing' }
@@ -159,6 +173,15 @@ BrkReplacement >> selector [
 BrkReplacement >> selector: aSymbol [
 
 	selector := aSymbol
+]
+
+{ #category : 'accessing' }
+BrkReplacement >> sentence [
+
+	^ className ifNil: [ 'The author says: ' , reason ] ifNotNil: [
+			  'Use {1}: {2}' format: {
+					  self text.
+					  reason } ]
 ]
 
 { #category : 'accessing' }

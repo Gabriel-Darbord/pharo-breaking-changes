@@ -59,7 +59,7 @@ BrkProver >> run: aSnippet [
 	count := count + 1.
 	runs := {
 		        old.
-		        new } collect: [ :each | each image run: aSnippet script named: 'proof-' , count asString for: 20 ].
+		        new } collect: [ :each | each run: aSnippet named: 'proof-' , count asString ].
 	aSnippet
 		oldRun: runs first;
 		newRun: runs second

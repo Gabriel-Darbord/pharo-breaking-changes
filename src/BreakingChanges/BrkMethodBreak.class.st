@@ -88,3 +88,9 @@ BrkMethodBreak >> subject [
 
 	^ method name
 ]
+
+{ #category : 'visibility' }
+BrkMethodBreak >> visibilityIn: someRules [
+
+	^ someRules visibilityOfMethod: method
+]

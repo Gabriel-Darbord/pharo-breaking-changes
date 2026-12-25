@@ -283,6 +283,16 @@ BrkMethod >> valuesGivenToArgument: anIndex [
 	^ counts size = 1 ifTrue: [ counts anyOne ]
 ]
 
+{ #category : 'analysis' }
+BrkMethod >> variableNames [
+	"All the names that I read or write: slots, classes, arguments."
+
+	| names |
+	names := Set new.
+	self ast nodesDo: [ :each | each isVariable ifTrue: [ names add: each name asString ] ].
+	^ names
+]
+
 { #category : 'private' }
 BrkMethod >> writeBodyOf: aNode on: aStream names: names [
 

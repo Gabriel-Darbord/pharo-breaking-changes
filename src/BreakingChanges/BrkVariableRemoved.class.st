@@ -91,3 +91,9 @@ BrkVariableRemoved >> variableName [
 
 	^ variableName
 ]
+
+{ #category : 'visibility' }
+BrkVariableRemoved >> visibilityIn: someRules [
+
+	^ someRules visibilityOfVariable: variableName in: oldClass
+]

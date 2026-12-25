@@ -17,7 +17,10 @@ Class {
 		'image',
 		'facts',
 		'problem',
-		'loadedVersion'
+		'loadRun',
+		'loadedNames',
+		'alsoNames',
+		'firstProblem'
 	],
 	#category : 'BreakingChanges-Images',
 	#package : 'BreakingChanges',
@@ -28,6 +31,12 @@ Class {
 BrkLoadedVersion class >> workspace: aWorkspace version: aVersion named: aName [
 
 	^ self new setWorkspace: aWorkspace version: aVersion name: aName
+]
+
+{ #category : 'loading' }
+BrkLoadedVersion >> alsoLoad: names [
+
+	alsoNames := names
 ]
 
 { #category : 'private' }
@@ -176,14 +185,15 @@ BrkLoadedVersion >> describe [
 
 { #category : 'asking' }
 BrkLoadedVersion >> errorsOf: codes [
-	"For each piece of code, its error or nil. A piece can also end the image; then I go on after it."
+	"For each piece of code, its error or nil. A piece can also end the image; then I go on after it. An image that answers nothing at all is not asked for ever."
 
 	| errors |
 	errors := OrderedCollection new.
 	[ errors size < codes size ] whileTrue: [
 			| answers |
-			answers := self ask: 'ask' with: { ('questions' -> (codes allButFirst: errors size) asArray) } for: 600.
-			answers select: [ :each | each includesKey: 'error' ] thenDo: [ :each | errors add: (each at: 'error') ].
+			answers := self ask: 'ask' with: { ('questions' -> (codes allButFirst: errors size) asArray) } for: workspace testSeconds.
+			answers ifEmpty: [ BrkError signal: ('The image of the version {1} no longer starts' format: { version label }) ].
+			answers do: [ :each | each at: 'error' ifPresent: [ :error | errors add: error ] ].
 			errors size < codes size ifTrue: [ errors add: 'It ends the image' ] ].
 	^ errors
 ]
@@ -192,6 +202,13 @@ BrkLoadedVersion >> errorsOf: codes [
 BrkLoadedVersion >> folder [
 
 	^ folder
+]
+
+{ #category : 'accessing' }
+BrkLoadedVersion >> groupContents [
+	"The packages that each group brings."
+
+	^ facts at: 'contents' ifAbsent: [ Dictionary new ]
 ]
 
 { #category : 'accessing' }
@@ -212,38 +229,83 @@ BrkLoadedVersion >> isLoaded [
 	^ problem isNil and: [ image isNotNil ]
 ]
 
-{ #category : 'loading' }
-BrkLoadedVersion >> load [
+{ #category : 'private' }
+BrkLoadedVersion >> literalsAfter: aKeyword [
 
-	| run |
-	self baselineName ifNil: [ ^ problem := 'It has no baseline' ].
-	image := workspace stockImage copyTo: folder.
-	run := image runAndSave: self loadScript named: 'load' for: workspace loadSeconds.
-	run succeeded ifFalse: [ ^ problem := run message ].
-	self describe
+	| names |
+	names := Set new.
+	(version definedClassNamed: 'BaselineOf' , self baselineName) methods do: [ :method |
+			method messages do: [ :each |
+					((each selector beginsWith: aKeyword) and: [ each arguments first isLiteralNode ]) ifTrue: [
+						names add: each arguments first value asString ] ] ].
+	^ names
 ]
 
-{ #category : 'private' }
-BrkLoadedVersion >> loadScript [
+{ #category : 'loading' }
+BrkLoadedVersion >> load [
+	"The groups of the tests need more than a user does. When they do not load, a user can still have the default group. The last try is made in any case, because a server can fail once."
+
+	self baselineName ifNil: [ ^ problem := 'It has no baseline' ].
+	self loadNames: self wantedNames.
+	self isLoaded ifTrue: [ ^ self describe ].
+	firstProblem := problem.
+	self wantedNames = self wantedGroups ifFalse: [ self loadNames: self wantedGroups ].
+	self isLoaded ifFalse: [ self loadNames: #( 'default' ) ].
+	self isLoaded ifTrue: [ self describe ]
+]
+
+{ #category : 'accessing' }
+BrkLoadedVersion >> loadExpressionFor: names from: aFolderName [
+
+	^ 'Metacello new
+	baseline: {1};
+	repository: {2};
+	onConflictUseIncoming;
+	onWarningLog;
+	ignoreImage;
+	load: {3}' format: {
+			  self baselineName printString.
+			  ('tonel://' , aFolderName) printString.
+			  names printString }
+]
+
+{ #category : 'loading' }
+BrkLoadedVersion >> loadNames: names [
+
+	problem := nil.
+	loadedNames := names.
+	image := workspace stockImage copyTo: folder.
+	loadRun := image runAndSave: (self loadScriptFor: names) named: 'load' for: workspace loadSeconds.
+	loadRun succeeded ifFalse: [ problem := loadRun message ]
+]
+
+{ #category : 'accessing' }
+BrkLoadedVersion >> loadRun [
+	"How the load ended."
+
+	^ loadRun
+]
+
+{ #category : 'accessing' }
+BrkLoadedVersion >> loadScriptFor: names [
 
 	^ '"Load {1} as a user does."
 IceLibgitRepository shareRepositoriesBetweenImages: true.
 IceLibgitRepository sharedRepositoriesLocation: {2} asFileReference ensureCreateDirectory.
 {3} asFileReference writeStreamDo: [ :stream |
 	Smalltalk packageOrganizer packageNames do: [ :each | stream << each; lf ] ].
-Metacello new
-	baseline: {4};
-	repository: ''tonel://'' , {5};
-	onConflictUseIncoming;
-	onWarningLog;
-	ignoreImage;
-	load: {6}' format: {
+{4}' format: {
 			  self baselineName.
 			  workspace clones fullName printString.
 			  self stockPackagesFile fullName printString.
-			  self baselineName printString.
-			  version sourceFolder fullName printString.
-			  self wantedGroups printString }
+			  (self loadExpressionFor: names from: version sourceFolder fullName) }
+]
+
+{ #category : 'accessing' }
+BrkLoadedVersion >> loadedNames [
+	"The groups and packages that I asked Metacello for."
+
+	^ loadedNames
 ]
 
 { #category : 'accessing' }
@@ -276,6 +338,13 @@ BrkLoadedVersion >> problem [
 	"Why I did not load, or nil."
 
 	^ problem
+]
+
+{ #category : 'asking' }
+BrkLoadedVersion >> run: aSnippet named: aName [
+	"In a new process, which starts as the user would start it."
+
+	^ image run: aSnippet script named: aName for: workspace scriptSeconds
 ]
 
 { #category : 'asking' }
@@ -364,15 +433,40 @@ BrkLoadedVersion >> wantedGroups [
 	^ names asArray sort
 ]
 
+{ #category : 'loading' }
+BrkLoadedVersion >> wantedNames [
+	"What the other version loaded must come here too, when it is still there. Else a package that only changed its group would seem to be gone."
+
+	| written |
+	alsoNames ifNil: [ ^ self wantedGroups ].
+	written := self writtenGroups , self writtenPackages.
+	^ (self wantedGroups asSet , (alsoNames select: [ :each | written includes: each ])) asArray sort
+]
+
+{ #category : 'accessing' }
+BrkLoadedVersion >> warning [
+	"What I could not load, in one sentence, or nil."
+
+	| missing |
+	self isLoaded ifFalse: [ ^ nil ].
+	missing := self wantedGroups copyWithoutAll: loadedNames.
+	missing ifEmpty: [ ^ nil ].
+	^ 'Of the version {1}, these groups do not load: {2}. Pharo says: {3}' format: {
+			  version label.
+			  (', ' join: (missing collect: [ :each | '`' , each , '`' ])).
+			  firstProblem }
+]
+
 { #category : 'private' }
 BrkLoadedVersion >> writtenGroups [
 	"The names of groups in the code of the baseline. It is not loaded yet."
 
-	| names |
-	names := Set new.
-	(version definedClassNamed: 'BaselineOf' , self baselineName) methods do: [ :method |
-			method messages do: [ :each |
-					((each selector beginsWith: 'group:') and: [ each arguments first isLiteralNode ]) ifTrue: [
-						names add: each arguments first value asString ] ] ].
-	^ names
+	^ self literalsAfter: 'group:'
+]
+
+{ #category : 'private' }
+BrkLoadedVersion >> writtenPackages [
+	"The names of packages in the code of the baseline."
+
+	^ self literalsAfter: 'package:'
 ]

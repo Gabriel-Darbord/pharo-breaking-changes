@@ -153,7 +153,7 @@ BrkSnippetFinder >> snippetsFrom: someUses with: aBlock [
 	someUses do: [ :use |
 			(aBlock value: (BrkSlice of: use key in: use value key)) ifNotNil: [ :code |
 				(snippets anySatisfy: [ :each | each code = code ]) ifFalse: [ snippets add: (BrkSnippet code: code origin: use value value) ] ] ].
-	^ (snippets sorted: [ :a :b | a code size <= b code size ]) truncateTo: limit
+	^ (snippets sorted: [ :a :b | a code size <= b code size ]) first: (snippets size min: limit)
 ]
 
 { #category : 'accessing' }
@@ -174,6 +174,14 @@ BrkSnippetFinder >> snippetsSending: aSelector to: aClass [
 	"The shortest first. I cannot know who gets the message; the run says it."
 
 	^ self snippetsFrom: (self usesOf: aSelector) with: [ :slice | slice code ]
+]
+
+{ #category : 'accessing' }
+BrkSnippetFinder >> usedSelectors [
+	"All the messages that the tests, the examples and the documentation send."
+
+	uses ifNil: [ self collectUses ].
+	^ uses keys
 ]
 
 { #category : 'private' }

@@ -75,3 +75,9 @@ BrkClassBreak >> subject [
 
 	^ oldClass name asString
 ]
+
+{ #category : 'visibility' }
+BrkClassBreak >> visibilityIn: someRules [
+
+	^ someRules visibilityOfClass: oldClass
+]
