@@ -1,0 +1,106 @@
+"
+I say what is public in a version. Pharo has no rule for that, so I follow what projects do. The page `docs/public.md` compares my rules with others.
+
+- What the settings of the project say comes first.
+- Examples are internal.
+- A method is internal when its protocol has the word `private`, unless the tests, the examples or the documentation use it.
+- A slot, a class variable or a pool is internal, unless the project itself uses it from a subclass. A user cannot see it in another way.
+- All the rest is public.
+
+	(BrkVisibilityRules version: oldVersion settings: BrkSettings new) visibilityOfMethod: aMethod
+"
+Class {
+	#name : 'BrkVisibilityRules',
+	#superclass : 'Object',
+	#instVars : [
+		'version',
+		'settings',
+		'finder'
+	],
+	#category : 'BreakingChanges-Visibility',
+	#package : 'BreakingChanges',
+	#tag : 'Visibility'
+}
+
+{ #category : 'instance creation' }
+BrkVisibilityRules class >> version: aVersion settings: someSettings [
+
+	^ self new setVersion: aVersion settings: someSettings
+]
+
+{ #category : 'private' }
+BrkVisibilityRules >> isExamplePackage: aPackageName [
+
+	^ ('-' split: aPackageName) anySatisfy: [ :each | #( 'Example' 'Examples' 'Demo' 'Demos' 'Help' ) includes: each ]
+]
+
+{ #category : 'private' }
+BrkVisibilityRules >> saidBySettings: names [
+	"Nil when the project says nothing about them."
+
+	(settings isPublic: names) ifTrue: [ ^ BrkVisibility public: 'the project says so' ].
+	(settings isInternal: names) ifTrue: [ ^ BrkVisibility internal: 'the project says so' ].
+	^ nil
+]
+
+{ #category : 'initialization' }
+BrkVisibilityRules >> setVersion: aVersion settings: someSettings [
+
+	version := aVersion.
+	settings := someSettings.
+	finder := BrkSnippetFinder on: aVersion
+]
+
+{ #category : 'private' }
+BrkVisibilityRules >> userOfVariable: aName in: aClass [
+
+	^ version classes
+		  detect: [ :each |
+			  (each inheritsFrom: aClass name) and: [ each methods anySatisfy: [ :method | method variableNames includes: aName asString ] ] ]
+		  ifNone: [ nil ]
+]
+
+{ #category : 'private' }
+BrkVisibilityRules >> visibilityInPackage: aPackageName [
+
+	^ (self isExamplePackage: aPackageName)
+		  ifTrue: [ BrkVisibility internal: 'its package holds examples' ]
+		  ifFalse: [ BrkVisibility public: 'classes are public' ]
+]
+
+{ #category : 'visibility' }
+BrkVisibilityRules >> visibilityOfClass: aClass [
+
+	| names |
+	names := {
+		         aClass packageName.
+		         aClass name }.
+	^ (self saidBySettings: names) ifNil: [ self visibilityInPackage: aClass packageName ]
+]
+
+{ #category : 'visibility' }
+BrkVisibilityRules >> visibilityOfMethod: aMethod [
+
+	(self saidBySettings: {
+			 aMethod packageName.
+			 aMethod className.
+			 aMethod name }) ifNotNil: [ :said | ^ said ].
+	(self isExamplePackage: aMethod packageName) ifTrue: [ ^ self visibilityInPackage: aMethod packageName ].
+	(finder usesOf: aMethod selector) ifNotEmpty: [ :uses |
+		^ BrkVisibility public: ('{1} uses a method of this name' format: { uses first value value }) ].
+	(aMethod protocol includesSubstring: 'private' caseSensitive: false) ifTrue: [
+		^ BrkVisibility internal: 'it is in a private protocol' ].
+	aMethod isExample ifTrue: [ ^ BrkVisibility internal: 'it is an example' ].
+	^ BrkVisibility public: 'it is in no private protocol'
+]
+
+{ #category : 'visibility' }
+BrkVisibilityRules >> visibilityOfVariable: aName in: aClass [
+
+	(self saidBySettings: {
+			 aClass packageName.
+			 aClass name }) ifNotNil: [ :said | ^ said ].
+	^ (self userOfVariable: aName in: aClass)
+		  ifNil: [ BrkVisibility internal: 'no subclass in the project uses it' ]
+		  ifNotNil: [ :class | BrkVisibility public: ('the subclass `{1}` uses it' format: { class name }) ]
+]
