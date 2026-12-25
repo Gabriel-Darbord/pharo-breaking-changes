@@ -309,6 +309,7 @@ BrkJudge >> runTestsIn: anImage only: names [
 	lost := 0.
 	[
 		| started |
+		started := nil.
 		(self
 			 record: {
 					 ('tests' -> files testClasses).

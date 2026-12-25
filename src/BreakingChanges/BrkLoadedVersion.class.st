@@ -359,11 +359,12 @@ BrkLoadedVersion >> runTests: associations for: seconds [
 	lost := OrderedCollection new.
 	[
 		| answers started |
+		started := nil.
 		answers := self ask: 'runTests' with: associations , { ('skipped' -> (results keys , lost) asArray) } for: seconds.
 		answers do: [ :each |
-				each at: 'started' ifPresent: [ :name | started := name ].
-				each at: 'test' ifPresent: [ :name |
-						results at: name put: (BrkTestResult from: each).
+				each at: 'started' ifPresent: [ :test | started := test ].
+				each at: 'test' ifPresent: [ :test |
+						results at: test put: (BrkTestResult from: each).
 						started := nil ] ].
 		started ifNotNil: [
 				lost add: started.
@@ -422,16 +423,17 @@ BrkLoadedVersion >> version [
 BrkLoadedVersion >> wantedGroups [
 	"The groups that the project tests itself with, else one that usually holds everything. The default group is always there: it is what most users load."
 
-	| names written |
+	| names written separators |
 	workspace groups ifNotNil: [ :given | ^ given ].
 	written := self writtenGroups.
 	names := Set new.
+	separators := '#''"], ' , String crlf , String tab.
 	(self textsAfter: '#load ' from: $[ to: $]) do: [ :each |
-		names addAll: ((each findTokens: '#''"], ' , String crlf , String tab) select: [ :name | written includes: name ]) ].
+		names addAll: ((each findTokens: separators) select: [ :group | written includes: group ]) ].
 	names ifEmpty: [
 			(#( 'CI' 'ci' 'All' 'all' 'Tests' 'tests' 'Test' 'test' 'Development' 'development' )
 				 detect: [ :each | written includes: each ]
-				 ifNone: [ nil ]) ifNotNil: [ :name | names add: name ] ].
+				 ifNone: [ nil ]) ifNotNil: [ :group | names add: group ] ].
 	names add: 'default'.
 	^ names asArray sort
 ]

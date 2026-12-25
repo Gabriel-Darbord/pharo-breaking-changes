@@ -124,9 +124,8 @@ BrkEvaluation >> problemOf: aResult [
 
 	((aResult at: 'answer') at: 'complete') ifFalse: [ ^ ((aResult at: 'answer') at: 'problems') first ].
 	((aResult at: 'judge') at: 'problems') ifNotEmpty: [ :problems | ^ problems first ].
-	^ ((aResult at: 'judge') at: 'passedBefore') = 0
-		  ifTrue: [ 'No old test passes with the old code' ]
-		  ifFalse: [ nil ]
+	((aResult at: 'judge') at: 'passedBefore') = 0 ifTrue: [ ^ 'No old test passes with the old code' ].
+	^ nil
 ]
 
 { #category : 'accessing' }
