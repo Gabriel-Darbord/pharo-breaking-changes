@@ -1,3 +1,6 @@
+"
+I test how a version is read from the Tonel files of a folder.
+"
 Class {
 	#name : 'BrkVersionReaderTest',
 	#superclass : 'TestCase',

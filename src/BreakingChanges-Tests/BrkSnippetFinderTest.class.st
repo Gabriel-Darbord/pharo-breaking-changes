@@ -1,3 +1,6 @@
+"
+I test where the code of a proof comes from: tests, examples, comments and documentation.
+"
 Class {
 	#name : 'BrkSnippetFinderTest',
 	#superclass : 'TestCase',

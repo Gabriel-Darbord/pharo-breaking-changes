@@ -1,3 +1,6 @@
+"
+I test version numbers, and what the step from one to another promises.
+"
 Class {
 	#name : 'BrkVersionNumberTest',
 	#superclass : 'TestCase',

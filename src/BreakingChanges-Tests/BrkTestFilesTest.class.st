@@ -1,3 +1,6 @@
+"
+I test how the judge finds the test classes of a project. It reads the files as text, and does not trust the reader of the tool.
+"
 Class {
 	#name : 'BrkTestFilesTest',
 	#superclass : 'TestCase',

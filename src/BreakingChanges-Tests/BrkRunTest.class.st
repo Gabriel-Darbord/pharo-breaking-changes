@@ -1,3 +1,6 @@
+"
+I test commands of the shell and how their result is read. No Pharo image starts.
+"
 Class {
 	#name : 'BrkRunTest',
 	#superclass : 'TestCase',
@@ -30,7 +33,7 @@ BrkRunTest >> testCleanClones [
 			             clones: folder;
 			             yourself.
 		workspace cleanClones.
-		self assert: ((folder / 'owner') directories collect: [ :each | each basename ]) asArray equals: #( 'clean' ) ] ensure: [
+		self assert: ((folder / 'owner') directories collect: [ :each | each basename ] as: Array) equals: #( 'clean' ) ] ensure: [
 		folder ensureDeleteAll ]
 ]
 

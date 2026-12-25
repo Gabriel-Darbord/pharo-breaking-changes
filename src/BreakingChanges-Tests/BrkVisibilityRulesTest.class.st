@@ -1,3 +1,6 @@
+"
+I test what is public, and the reason that the report gives.
+"
 Class {
 	#name : 'BrkVisibilityRulesTest',
 	#superclass : 'TestCase',

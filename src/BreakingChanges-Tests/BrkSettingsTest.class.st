@@ -1,3 +1,6 @@
+"
+I test what a project says about itself in the file `.breaking-changes.ston`.
+"
 Class {
 	#name : 'BrkSettingsTest',
 	#superclass : 'TestCase',

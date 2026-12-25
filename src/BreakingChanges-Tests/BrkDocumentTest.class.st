@@ -1,3 +1,6 @@
+"
+I test the report, the JSON answer, the drafts and the script for users. A paper check stands for one that ran.
+"
 Class {
 	#name : 'BrkDocumentTest',
 	#superclass : 'TestCase',

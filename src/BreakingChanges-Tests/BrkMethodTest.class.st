@@ -1,3 +1,6 @@
+"
+I test what a method tells about itself: the exceptions that it signals, the values that it gives to a block, its deprecation.
+"
 Class {
 	#name : 'BrkMethodTest',
 	#superclass : 'TestCase',

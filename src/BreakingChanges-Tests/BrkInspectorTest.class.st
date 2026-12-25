@@ -1,3 +1,6 @@
+"
+I test the pages of the inspector. No window opens.
+"
 Class {
 	#name : 'BrkInspectorTest',
 	#superclass : 'TestCase',

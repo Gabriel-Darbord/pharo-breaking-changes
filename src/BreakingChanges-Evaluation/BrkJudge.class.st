@@ -115,7 +115,7 @@ BrkJudge >> does: aBreak tellMethod: aCause [
 { #category : 'loading' }
 BrkJudge >> emptyPackage: aFolder [
 
-	(aFolder children reject: [ :each | each basename = 'package.st' ]) do: [ :each | self remove: each ]
+	aFolder children reject: [ :each | each basename = 'package.st' ] thenDo: [ :each | self remove: each ]
 ]
 
 { #category : 'private' }

@@ -1,3 +1,6 @@
+"
+I test the breaks of a baseline. Paper versions stand for the loaded ones.
+"
 Class {
 	#name : 'BrkBaselineComparisonTest',
 	#superclass : 'TestCase',

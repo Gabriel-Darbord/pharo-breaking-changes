@@ -1,3 +1,6 @@
+"
+I test the arguments and the exit status of the command. No image starts.
+"
 Class {
 	#name : 'BrkCommandLineTest',
 	#superclass : 'TestCase',

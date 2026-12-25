@@ -123,7 +123,10 @@ BrkEvaluation >> problemOf: aResult [
 	"Nil when the pair counts."
 
 	((aResult at: 'answer') at: 'complete') ifFalse: [ ^ ((aResult at: 'answer') at: 'problems') first ].
-	^ ((aResult at: 'judge') at: 'problems') ifEmpty: [ nil ] ifNotEmpty: [ :problems | problems first ]
+	((aResult at: 'judge') at: 'problems') ifNotEmpty: [ :problems | ^ problems first ].
+	^ ((aResult at: 'judge') at: 'passedBefore') = 0
+		  ifTrue: [ 'No old test passes with the old code' ]
+		  ifFalse: [ nil ]
 ]
 
 { #category : 'accessing' }
@@ -168,7 +171,7 @@ BrkEvaluation >> sum: aBlock [
 
 { #category : 'accessing' }
 BrkEvaluation >> totals [
-	"Associations of a label and a number."
+	"Associations of a label and a number. A proof is run again for each pair, also when its tests cannot run."
 
 	| perVersion |
 	perVersion := self versionsOfPharo collect: [ :version |
@@ -181,8 +184,8 @@ BrkEvaluation >> totals [
 		  ('Of these, in the report' -> (self sum: [ :each | (self failuresOf: each) size - (self missesOf: each) size ])).
 		  ('Of these, missed' -> (self sum: [ :each | (self missesOf: each) size ])).
 		  ('Old tests that fail for another reason' -> (self sum: [ :each | (self behavioursOf: each) size ])).
-		  ('Certain breaks run again in new images' -> (self sum: [ :each | (each at: 'replays') size ])).
-		  ('Of these, not true' -> (self sum: [ :each | (self falseProofsOf: each) size ])) }
+		  ('Certain breaks run again in new images' -> (results sumNumbers: [ :each | (each at: 'replays') size ])).
+		  ('Of these, not true' -> (results sumNumbers: [ :each | (self falseProofsOf: each) size ])) }
 ]
 
 { #category : 'accessing' }
@@ -216,17 +219,20 @@ BrkEvaluation >> writeHead: cells on: aStream [
 { #category : 'report' }
 BrkEvaluation >> writeMissesOn: aStream [
 
+	| size |
 	self writeTitle: 'Missed breaks and proofs that do not hold' on: aStream.
+	size := aStream position.
 	self counted do: [ :result |
 			(self missesOf: result) do: [ :each |
 					(aStream << '- ' << (self nameOf: result) << ', `' << (each at: 'test') << '`: ' << ((each at: 'cause') at: 'kind') << ', ')
 						<< ((each at: 'message') truncateWithElipsisTo: 200);
-						lf ].
+						lf ] ].
+	results do: [ :result |
 			(self falseProofsOf: result) do: [ :each |
 					(aStream << '- ' << (self nameOf: result) << ', `' << (each at: 'subject') << '`: ')
 						<< ((each at: 'message') truncateWithElipsisTo: 200);
 						lf ] ].
-	(self sum: [ :each | (self missesOf: each) size + (self falseProofsOf: each) size ]) = 0 ifTrue: [
+	aStream position = size ifTrue: [
 			aStream
 				<< 'None.';
 				lf ]

@@ -1,3 +1,6 @@
+"
+I test how the statements that one message needs are cut out of a longer method.
+"
 Class {
 	#name : 'BrkSliceTest',
 	#superclass : 'TestCase',

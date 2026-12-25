@@ -128,7 +128,7 @@ BrkVisibilityStudy >> scoreOf: aRule for: methods used: usedByUser [
 	total := 0.
 	found := 0.
 	usedByUser withIndexDo: [ :selectors :index |
-			(methods select: [ :each | selectors includes: each selector ]) do: [ :each |
+			methods select: [ :each | selectors includes: each selector ] thenDo: [ :each |
 					total := total + 1.
 					(aRule value: each value: index) ifTrue: [ found := found + 1 ] ] ].
 	^ {

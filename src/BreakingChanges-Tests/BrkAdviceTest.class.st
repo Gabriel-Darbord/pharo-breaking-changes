@@ -1,3 +1,6 @@
+"
+I test which version number is honest for a check.
+"
 Class {
 	#name : 'BrkAdviceTest',
 	#superclass : 'TestCase',

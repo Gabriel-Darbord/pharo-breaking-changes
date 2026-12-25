@@ -1,3 +1,6 @@
+"
+I test how the judge names the cause of a failure and looks for it in the answer of the tool.
+"
 Class {
 	#name : 'BrkJudgeTest',
 	#superclass : 'TestCase',

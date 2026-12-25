@@ -47,10 +47,10 @@ BrkTestRecorder >> answer: aQuestion [
 	self write: {
 			('class' -> (aQuestion at: 'class')).
 			('selector' -> (aQuestion at: 'selector')).
-			('exists' -> class notNil).
+			('exists' -> class isNotNil).
 			('classPackage' -> (class ifNotNil: [ class instanceSide package name asString ])).
 			('ancestors' -> (class ifNil: [ #(  ) ] ifNotNil: [ self ancestorsOf: class ])).
-			('understands' -> method notNil).
+			('understands' -> method isNotNil).
 			('package' -> (method ifNotNil: [ method package name asString ])) }
 ]
 

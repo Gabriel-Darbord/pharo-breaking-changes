@@ -1,3 +1,6 @@
+"
+I test how a version is taken out of a Git repository. Each test makes a small repository in a temporary folder.
+"
 Class {
 	#name : 'BrkGitProjectTest',
 	#superclass : 'TestCase',

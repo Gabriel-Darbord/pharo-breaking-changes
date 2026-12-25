@@ -1,3 +1,6 @@
+"
+I test the model of the code of one version: classes, traits, methods and what they inherit.
+"
 Class {
 	#name : 'BrkVersionTest',
 	#superclass : 'TestCase',
