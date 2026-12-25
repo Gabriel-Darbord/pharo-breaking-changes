@@ -36,26 +36,6 @@ BrkVersionBuilder >> class: aClassName superclass: aSuperclassName slots: slotNa
 ]
 
 { #category : 'building' }
-BrkVersionBuilder >> class: aClassName superclass: aSuperclassName slots: slotNames variables: variableNames pools: poolNames traits: aString [
-
-	version
-		addDefinition: (MCClassDefinition
-				 name: aClassName
-				 superclassName: aSuperclassName
-				 traitComposition: aString
-				 classTraitComposition: ''
-				 category: packageName
-				 instVarNames: slotNames
-				 classVarNames: variableNames
-				 poolDictionaryNames: poolNames
-				 classInstVarNames: #(  )
-				 type: #normal
-				 comment: ''
-				 commentStamp: '')
-		in: packageName
-]
-
-{ #category : 'building' }
 BrkVersionBuilder >> class: aClassName superclass: aSuperclassName traits: aString [
 
 	self class: aClassName superclass: aSuperclassName with: [ :definition | definition traitComposition: aString ]

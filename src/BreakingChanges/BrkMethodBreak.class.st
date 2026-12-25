@@ -69,6 +69,12 @@ BrkMethodBreak >> newMethod [
 	^ newMethod
 ]
 
+{ #category : 'accessing' }
+BrkMethodBreak >> packageName [
+
+	^ method packageName
+]
+
 { #category : 'proofs' }
 BrkMethodBreak >> receiverExpression [
 

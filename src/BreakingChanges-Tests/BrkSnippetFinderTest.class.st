@@ -15,6 +15,23 @@ BrkSnippetFinderTest >> testCallWithNil [
 ]
 
 { #category : 'tests' }
+BrkSnippetFinderTest >> testFindsTestsThatExpectAnException [
+
+	| builder snippets |
+	builder := BrkVersionBuilder new.
+	builder
+		class: #Door;
+		method: 'open Locked signal' in: #Door;
+		package: 'Counter-Tests';
+		class: #DoorTest superclass: #TestCase;
+		method: 'testOpen self should: [ Door new open ] raise: Locked' in: #DoorTest;
+		method: 'testOther self should: [ Door new open ] raise: Error' in: #DoorTest.
+	snippets := (BrkSnippetFinder on: builder version) snippetsHandling: #Locked sending: #open.
+	self assert: snippets size equals: 1.
+	self assert: (snippets first code includesSubstring: 'Locked')
+]
+
+{ #category : 'tests' }
 BrkSnippetFinderTest >> testFindsUsesInComments [
 
 	| version snippets |

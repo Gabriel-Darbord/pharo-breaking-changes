@@ -75,6 +75,16 @@ BrkJudge >> causeOf: aFailure knowing: facts [
 	^ { ('kind' -> 'behaviour') } asDictionary
 ]
 
+{ #category : 'private' }
+BrkJudge >> copy: aFileReference to: anotherFileReference [
+
+	self shell: {
+			'cp'.
+			'-R'.
+			aFileReference fullName.
+			anotherFileReference fullName }
+]
+
 { #category : 'causes' }
 BrkJudge >> does: aBreak tell: aCause [
 
@@ -100,6 +110,12 @@ BrkJudge >> does: aBreak tellMethod: aCause [
 		ifTrue: [ ^ true ].
 	(ancestors includes: (aBreak at: 'class' ifAbsent: [ nil ])) ifFalse: [ ^ false ].
 	^ (aBreak at: 'selector' ifAbsent: [ nil ]) = selector or: [ lost includes: selector ]
+]
+
+{ #category : 'loading' }
+BrkJudge >> emptyPackage: aFolder [
+
+	(aFolder children reject: [ :each | each basename = 'package.st' ]) do: [ :each | self remove: each ]
 ]
 
 { #category : 'private' }
@@ -260,6 +276,15 @@ BrkJudge >> recorderFolder [
 	^ folder
 ]
 
+{ #category : 'private' }
+BrkJudge >> remove: aFileReference [
+
+	self shell: {
+			'rm'.
+			'-rf'.
+			aFileReference fullName }
+]
+
 { #category : 'running' }
 BrkJudge >> run [
 
@@ -340,39 +365,18 @@ BrkJudge >> shell: arguments [
 
 { #category : 'loading' }
 BrkJudge >> writeMixedFiles [
+	"The new code with the old tests. A test package that only the new version has stays, without its content: the new baseline can name it."
 
 	| folder sources |
 	folder := workspace folder / 'mixed-files'.
-	self shell: {
-			'rm'.
-			'-rf'.
-			folder fullName }.
-	self shell: {
-			'cp'.
-			'-R'.
-			new version folder fullName.
-			folder fullName }.
+	self remove: folder.
+	self copy: new version folder to: folder.
 	sources := folder resolve: (new version sourceFolder relativeTo: new version folder).
-	(BrkTestFiles in: sources) testPackages do: [ :each |
-			self shell: {
-					'rm'.
-					'-rf'.
-					each fullName } ].
+	(BrkTestFiles in: sources) testPackages do: [ :each | self emptyPackage: each ].
 	files testPackages do: [ :each |
-			self shell: {
-					'rm'.
-					'-rf'.
-					(sources / each basename) fullName }.
-			self shell: {
-					'cp'.
-					'-R'.
-					each fullName.
-					(sources / each basename) fullName } ].
+			self remove: sources / each basename.
+			self copy: each to: sources / each basename ].
 	files testFilesElsewhere do: [ :each |
-			(sources / each parent basename) exists ifTrue: [
-					self shell: {
-							'cp'.
-							each fullName.
-							(sources / each parent basename / each basename) fullName } ] ].
+		(sources / each parent basename) exists ifTrue: [ self copy: each to: sources / each parent basename / each basename ] ].
 	^ folder
 ]

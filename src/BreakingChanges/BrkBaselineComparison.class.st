@@ -21,6 +21,22 @@ BrkBaselineComparison class >> old: aLoadedVersion new: anotherLoadedVersion [
 	^ self new setOld: aLoadedVersion new: anotherLoadedVersion
 ]
 
+{ #category : 'private' }
+BrkBaselineComparison >> breakOf: aDependency with: losses [
+
+	| break |
+	break := BrkDependencyBreak new
+		         name: (self nameOf: aDependency) kind: #dependency details: '';
+		         losses: losses;
+		         neededBy: ((aDependency at: 'neededBy') reject: [ :each | old version isTestPackage: each ]);
+		         yourself.
+	new dependencies
+		detect: [ :each | (each at: 'project') = (aDependency at: 'project') ]
+		ifFound: [ :now | break change: (self changeFrom: aDependency to: now) ]
+		ifNone: [ break beDropped ].
+	^ break
+]
+
 { #category : 'comparison' }
 BrkBaselineComparison >> breaks [
 
@@ -37,12 +53,13 @@ BrkBaselineComparison >> breaksFor: names kind: aKind [
 ]
 
 { #category : 'private' }
-BrkBaselineComparison >> changedDependencies [
-	"The names of the baselines whose place changed or is gone. The images can also differ without that, because a branch moved."
+BrkBaselineComparison >> changeFrom: aDependency to: anotherDependency [
+	"The place can be the same: the other project then loads another version of a third one."
 
-	| now |
-	now := (self placesOf: new) asArray asDictionary.
-	^ (self placesOf: old) asArray sorted select: [ :each | (now at: each key ifAbsent: [ nil ]) ~= each value ]
+	(aDependency at: 'repository') = (anotherDependency at: 'repository') ifTrue: [ ^ 'comes with other packages' ].
+	^ 'goes from {1} to {2}' format: {
+			  (self referenceIn: (aDependency at: 'repository')).
+			  (self referenceIn: (anotherDependency at: 'repository')) }
 ]
 
 { #category : 'comparison' }
@@ -62,38 +79,25 @@ BrkBaselineComparison >> contentBreaks [
 
 { #category : 'comparison' }
 BrkBaselineComparison >> dependencyBreaks [
-	"The images say what each version of the other projects has. When both loaded the same packages from the same places, there is nothing to compare."
+	"The images say what each version of the other projects has. When both loaded the same packages from the same places, there is nothing to compare. Each project gets one break, for all that it lost."
 
-	| losses changed |
+	| losses |
 	self hasSameDependencies ifTrue: [ ^ #(  ) ].
 	losses := self publicLossesFrom: old dependencyVersion to: new dependencyVersion.
-	losses ifEmpty: [ ^ #(  ) ].
-	changed := self changedDependencies.
-	^ { (BrkDependencyBreak new
-		   name: (self descriptionOf: changed) kind: #dependency details: '';
-		   losses: losses;
-		   neededBy: (self packagesThatNeed: (changed collect: [ :each | each key ]));
-		   yourself) }
+	^ ((losses groupedBy: [ :each | self dependencyWith: each packageName ]) associations collect: [ :each |
+		   self breakOf: each key with: each value ]) sorted: [ :a :b | a name <= b name ]
 ]
 
 { #category : 'private' }
-BrkBaselineComparison >> descriptionOf: changedPlaces [
-	"In words: `Seaside3` from v3.5.x to v3.6.x."
+BrkBaselineComparison >> dependencyWith: aPackageName [
+	"The project that has the package itself comes before one that loads it from elsewhere. A package that no baseline names stands for itself."
 
-	| now |
-	changedPlaces ifEmpty: [ ^ 'A project that this one loads has another version' ].
-	now := (self placesOf: new) asArray asDictionary.
-	^ ', ' join: (changedPlaces collect: [ :each |
-				   | name |
-				   name := each key copyReplaceAll: 'BaselineOf' with: ''.
-				   now
-					   at: each key
-					   ifPresent: [ :place |
-							   '`{1}` goes from {2} to {3}' format: {
-									   name.
-									   (self referenceIn: each value).
-									   (self referenceIn: place) } ]
-					   ifAbsent: [ '`{1}` is gone' format: { name } ] ])
+	#( 'packages' 'brings' ) do: [ :key |
+		old dependencies do: [ :each | ((each at: key) includes: aPackageName) ifTrue: [ ^ each ] ] ].
+	^ {
+		  ('project' -> aPackageName).
+		  ('repository' -> '').
+		  ('neededBy' -> (old dependencies flatCollect: [ :each | each at: 'neededBy' ])) } asDictionary
 ]
 
 { #category : 'private' }
@@ -117,14 +121,9 @@ BrkBaselineComparison >> nameBreaks [
 ]
 
 { #category : 'private' }
-BrkBaselineComparison >> packagesThatNeed: projectNames [
-	"Without the tests. When no place changed, any dependency can be the one, and then all count."
+BrkBaselineComparison >> nameOf: aDependency [
 
-	| dependencies |
-	dependencies := projectNames
-		                ifEmpty: [ old dependencies ]
-		                ifNotEmpty: [ old dependencies select: [ :each | projectNames includes: (each at: 'project') ] ].
-	^ (dependencies flatCollect: [ :each | each at: 'neededBy' ]) reject: [ :each | old version isTestPackage: each ]
+	^ (aDependency at: 'project') copyReplaceAll: 'BaselineOf' with: ''
 ]
 
 { #category : 'private' }

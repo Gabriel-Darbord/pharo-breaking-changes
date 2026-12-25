@@ -3,7 +3,8 @@ I say what is public in a version. Pharo has no rule for that, so I follow what 
 
 - What the settings of the project say comes first.
 - Examples are internal.
-- A method is internal when its protocol has the word `private`, unless the tests, the examples or the documentation use it.
+- A method that the tests, the examples or the documentation use is public.
+- Any other method is internal when its protocol has the word `private`, when only a tool calls it, such as a page of the inspector, and when its name starts with `initialize`.
 - A slot, a class variable or a pool is internal, unless the project itself uses it from a subclass. A user cannot see it in another way.
 - All the rest is public.
 
@@ -35,6 +36,17 @@ BrkVisibilityRules >> isExamplePackage: aPackageName [
 ]
 
 { #category : 'private' }
+BrkVisibilityRules >> reasonToHide: aMethod [
+	"Nil when nothing says that the method is for the project alone."
+
+	(aMethod protocol includesSubstring: 'private' caseSensitive: false) ifTrue: [ ^ 'it is in a private protocol' ].
+	aMethod isExample ifTrue: [ ^ 'it is an example' ].
+	aMethod isForTools ifTrue: [ ^ 'only a tool of Pharo calls it' ].
+	aMethod isInitialization ifTrue: [ ^ 'an object calls it only on itself, when it is made' ].
+	^ nil
+]
+
+{ #category : 'private' }
 BrkVisibilityRules >> saidBySettings: names [
 	"Nil when the project says nothing about them."
 
@@ -54,10 +66,21 @@ BrkVisibilityRules >> setVersion: aVersion settings: someSettings [
 { #category : 'private' }
 BrkVisibilityRules >> userOfVariable: aName in: aClass [
 
+	| names |
+	names := self variablesBehind: aName.
 	^ version classes
 		  detect: [ :each |
-			  (each inheritsFrom: aClass name) and: [ each methods anySatisfy: [ :method | method variableNames includes: aName asString ] ] ]
+			  (each inheritsFrom: aClass name) and: [ each methods anySatisfy: [ :method | method variableNames includesAny: names ] ] ]
 		  ifNone: [ nil ]
+]
+
+{ #category : 'private' }
+BrkVisibilityRules >> variablesBehind: aName [
+	"Code does not name a pool, only the variables in it."
+
+	^ (version definedClassNamed: aName)
+		  ifNil: [ { aName asString } ]
+		  ifNotNil: [ :pool | pool classVariables collect: [ :each | each asString ] ]
 ]
 
 { #category : 'private' }
@@ -88,10 +111,9 @@ BrkVisibilityRules >> visibilityOfMethod: aMethod [
 	(self isExamplePackage: aMethod packageName) ifTrue: [ ^ self visibilityInPackage: aMethod packageName ].
 	(finder usesOf: aMethod selector) ifNotEmpty: [ :uses |
 		^ BrkVisibility public: ('{1} uses a method of this name' format: { uses first value value }) ].
-	(aMethod protocol includesSubstring: 'private' caseSensitive: false) ifTrue: [
-		^ BrkVisibility internal: 'it is in a private protocol' ].
-	aMethod isExample ifTrue: [ ^ BrkVisibility internal: 'it is an example' ].
-	^ BrkVisibility public: 'it is in no private protocol'
+	^ (self reasonToHide: aMethod)
+		  ifNil: [ BrkVisibility public: 'nothing says that it is private' ]
+		  ifNotNil: [ :reason | BrkVisibility internal: reason ]
 ]
 
 { #category : 'visibility' }

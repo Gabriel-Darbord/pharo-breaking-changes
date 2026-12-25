@@ -64,11 +64,13 @@ BrkWorker >> describe [
 { #category : 'private' }
 BrkWorker >> describeDependency: aProjectSpec in: aMetacelloVersion [
 
+	| className |
+	className := [ aProjectSpec className asString ]
+		             on: Error
+		             do: [ :error | aProjectSpec name asString ].
 	^ OrderedDictionary new
 		  at: 'name' put: aProjectSpec name asString;
-		  at: 'project' put: ([ aProjectSpec className asString ]
-				   on: Error
-				   do: [ :error | aProjectSpec name asString ]);
+		  at: 'project' put: className;
 		  at: 'repository'
 		  put:
 			  ([
@@ -76,6 +78,8 @@ BrkWorker >> describeDependency: aProjectSpec in: aMetacelloVersion [
 				   asString ]
 				   on: Error
 				   do: [ :error | '' ]);
+		  at: 'packages' put: (self packagesOfProject: className);
+		  at: 'brings' put: (self packagesBroughtBy: className);
 		  at: 'neededBy' put: (self packagesThatNeed: aProjectSpec name asString in: aMetacelloVersion);
 		  yourself
 ]
@@ -193,6 +197,24 @@ BrkWorker >> packageOrganizer [
 	^ self class environment packageOrganizer
 ]
 
+{ #category : 'private' }
+BrkWorker >> packagesBroughtBy: aClassName [
+	"Its own packages, and those of the projects that it loads in turn."
+
+	| waiting seen packages |
+	waiting := OrderedCollection with: aClassName.
+	seen := Set new.
+	packages := Set new.
+	[ waiting isEmpty ] whileFalse: [
+			| next |
+			next := waiting removeFirst.
+			(seen includes: next) ifFalse: [
+					seen add: next.
+					packages addAll: (self packagesOfProject: next).
+					waiting addAll: (self valueOf: [ :version | version projects collect: [ :each | each className asString ] ] forProject: next) ] ].
+	^ packages asArray sorted
+]
+
 { #category : 'jobs' }
 BrkWorker >> packagesFor: aGroupName in: aMetacelloVersion [
 	"All that a user gets with a group, also the packages that others require."
@@ -208,6 +230,12 @@ BrkWorker >> packagesFor: aGroupName in: aMetacelloVersion [
 						(names includes: each asString) ifFalse: [ names add: each asString ] ] ].
 			index := index + 1 ].
 	^ (aMetacelloVersion packages collect: [ :each | each name asString ] as: Array) select: [ :each | names includes: each ]
+]
+
+{ #category : 'private' }
+BrkWorker >> packagesOfProject: aClassName [
+
+	^ self valueOf: [ :version | version packages collect: [ :each | each name asString ] ] forProject: aClassName
 ]
 
 { #category : 'private' }
@@ -335,6 +363,15 @@ BrkWorker >> testsOf: aSuite [
 			  (each isKindOf: TestSuite)
 				  ifTrue: [ self testsOf: each ]
 				  ifFalse: [ { each } ] ]
+]
+
+{ #category : 'private' }
+BrkWorker >> valueOf: aBlock forProject: aClassName [
+	"Old projects have a configuration instead of a baseline, and some answer nothing here."
+
+	^ [ (aBlock value: (self class environment at: aClassName asSymbol) version) asArray ]
+		  on: Error
+		  do: [ :error | #(  ) ]
 ]
 
 { #category : 'private' }

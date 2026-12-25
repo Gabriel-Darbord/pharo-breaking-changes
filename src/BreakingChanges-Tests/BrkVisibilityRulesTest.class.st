@@ -39,6 +39,13 @@ BrkVisibilityRulesTest >> testExamplesAreInternal [
 ]
 
 { #category : 'tests' }
+BrkVisibilityRulesTest >> testInitializationIsInternal [
+
+	builder method: 'initializeOn: aNumber count := aNumber' in: #Counter.
+	self deny: (self isPublic: #initializeOn: with: #(  ))
+]
+
+{ #category : 'tests' }
 BrkVisibilityRulesTest >> testMethodInNoPrivateProtocolIsPublic [
 
 	builder method: 'add ^ 1' in: #Counter.
@@ -50,6 +57,24 @@ BrkVisibilityRulesTest >> testMethodInPrivateProtocolIsInternal [
 
 	builder method: 'add ^ 1' in: #Counter protocol: 'private - adding'.
 	self deny: (self isPublic: #add with: #(  ))
+]
+
+{ #category : 'tests' }
+BrkVisibilityRulesTest >> testPageOfTheInspectorIsInternal [
+
+	builder method: 'pageOn: aBuilder <inspectorPresentationOrder: 1 title: ''Count''> ^ aBuilder newLabel' in: #Counter.
+	self deny: (self isPublic: #pageOn: with: #(  ))
+]
+
+{ #category : 'tests' }
+BrkVisibilityRulesTest >> testPoolThatASubclassUsesIsPublic [
+
+	builder
+		class: #Limits superclass: #SharedPool with: [ :definition | definition classVarNames: #( Highest ) ];
+		class: #Record superclass: #Object with: [ :definition | definition poolDictionaryNames: #( Limits ) ];
+		class: #BigRecord superclass: #Record;
+		method: 'highest ^ Highest' in: #BigRecord.
+	self assert: ((self rulesWith: #(  )) visibilityOfVariable: #Limits in: (builder version classNamed: #Record)) isPublic
 ]
 
 { #category : 'tests' }

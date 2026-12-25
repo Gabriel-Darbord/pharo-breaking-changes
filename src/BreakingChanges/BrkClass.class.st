@@ -126,8 +126,14 @@ BrkClass >> isExternal [
 
 { #category : 'testing' }
 BrkClass >> isTestClass [
+	"The last superclass can come from another project. This image may know it. Else only its name can tell."
 
-	^ self inheritsFrom: #TestCase
+	| last |
+	(self inheritsFrom: #TestCase) ifTrue: [ ^ true ].
+	last := self allSuperclassNames last ifNil: [ ^ false ].
+	^ (self class environment classNamed: last)
+		  ifNil: [ (last endsWith: 'TestCase') or: [ last endsWith: 'Test' ] ]
+		  ifNotNil: [ :class | class includesBehavior: TestCase ]
 ]
 
 { #category : 'testing' }

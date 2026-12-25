@@ -116,6 +116,7 @@ BrkPair >> compareIn: aFolder [
 BrkPair >> loadAgain: aLoadedVersion [
 
 	| image run |
+	workspace cleanClones.
 	image := workspace stockImage copyTo: workspace folder / ('again-' , aLoadedVersion name).
 	run := image
 		       runAndSave: ('IceLibgitRepository shareRepositoriesBetweenImages: true.
@@ -146,12 +147,39 @@ BrkPair >> pharo [
 ]
 
 { #category : 'running' }
+BrkPair >> problemOfLoading: aLoadedVersion [
+
+	^ [
+		  self loadAgain: aLoadedVersion.
+		  nil ]
+		  on: BrkError
+		  do: [ :error | error messageText ]
+]
+
+{ #category : 'running' }
+BrkPair >> replayLoadsFor: certain [
+	"The proof is the load itself."
+
+	| before after |
+	before := self problemOfLoading: check old.
+	after := self problemOfLoading: check new.
+	replays := certain collect: [ :each |
+			           {
+				           ('subject' -> (each at: 'subject')).
+				           ('public' -> (each at: 'public')).
+				           ('old' -> before isNil).
+				           ('new' -> after isNil).
+				           ('message' -> (before ifNil: [ after ])) } asOrderedDictionary ]
+]
+
+{ #category : 'running' }
 BrkPair >> replayProofs [
 	"In two images that are loaded again. Nothing of the tool ever ran in them."
 
 	| certain oldImage newImage |
 	certain := (answer at: 'breaks') select: [ :each | (each at: 'verdict') = 'certain' ].
 	certain ifEmpty: [ ^ self ].
+	check isComplete ifFalse: [ ^ self replayLoadsFor: certain ].
 	oldImage := self loadAgain: check old.
 	newImage := self loadAgain: check new.
 	replays := certain collect: [ :each |
@@ -184,8 +212,8 @@ BrkPair >> runWith: anImage in: aFolder [
 		self compareIn: aFolder.
 		check isComplete ifTrue: [
 				judge := BrkJudge for: check answer: answer.
-				judge run.
-				self replayProofs ] ] ensure: [
+				judge run ].
+		self replayProofs ] ensure: [
 			seconds := (DateAndTime now - start) asSeconds.
 			(BrkCommand
 				 arguments: {

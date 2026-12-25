@@ -162,10 +162,10 @@ BrkSnippetFinder >> snippetsHandling: anExceptionName sending: aSelector [
 
 	| expected |
 	expected := (self usesOf: aSelector) select: [ :use |
-			            use key parents anySatisfy: [ :each |
+			            use key allParents anySatisfy: [ :each |
 					            each isMessage and: [
 							            (each selector beginsWith: 'should:raise:') and: [
-								            each arguments second isVariable and: [ each arguments second name = anExceptionName ] ] ] ] ].
+								            each arguments second isVariable and: [ each arguments second name asString = anExceptionName asString ] ] ] ] ].
 	^ self snippetsFrom: expected with: [ :slice | slice codeHandling: anExceptionName ]
 ]
 

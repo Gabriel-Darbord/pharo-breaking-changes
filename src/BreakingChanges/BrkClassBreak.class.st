@@ -71,6 +71,13 @@ BrkClassBreak >> oldClass: anOldClass newClass: aNewClass [
 ]
 
 { #category : 'accessing' }
+BrkClassBreak >> packageName [
+	"The package of the piece that is gone."
+
+	^ oldClass packageName
+]
+
+{ #category : 'accessing' }
 BrkClassBreak >> subject [
 
 	^ oldClass name asString

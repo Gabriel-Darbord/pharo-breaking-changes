@@ -54,6 +54,22 @@ BrkVersionTest >> testLookupGoesUpAndThroughTraits [
 ]
 
 { #category : 'tests' }
+BrkVersionTest >> testTestClassOfAnotherProject [
+	"The version does not hold the superclass."
+
+	| version |
+	version := BrkVersionBuilder new
+		           class: #WebCheck superclass: #OtherProjectTestCase;
+		           class: #ImageCheck superclass: #ClassTestCase;
+		           class: #SmallCheck superclass: #WebCheck;
+		           class: #Counter superclass: #Model;
+		           class: #Latest superclass: #OtherProjectModel;
+		           version.
+	#( WebCheck ImageCheck SmallCheck ) do: [ :each | self assert: (version classNamed: each) isTestClass ].
+	#( Counter Latest ) do: [ :each | self deny: (version classNamed: each) isTestClass ]
+]
+
+{ #category : 'tests' }
 BrkVersionTest >> testTestPackage [
 
 	self assert: (BrkVersion new isTestPackage: 'Counter-Tests-Core').

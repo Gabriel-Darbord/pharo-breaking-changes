@@ -100,9 +100,15 @@ BrkReport >> writeInternalBreaks [
 
 	check internalBreaks ifEmpty: [ ^ self ].
 	self title: 'Internal changes' level: 2.
-	self line: 'These are not counted, because nothing says that a user may use them.'.
+	self line: 'These do not count for the version number. Each line says why.'.
 	stream lf.
-	self writeShort: check internalBreaks
+	self
+		items: check internalBreaks
+		do: [ :each |
+				self line: ('- {1}. Not public: {2}.' format: {
+							 each sentence.
+							 each visibility reason }) ]
+		ifMore: [ :rest | self line: ('- and {1} more' format: { rest }) ]
 ]
 
 { #category : 'writing' }
@@ -111,16 +117,15 @@ BrkReport >> writeLimits [
 
 	self title: 'What was checked' level: 2.
 	check tests ifNotNil: [ :tests |
-			self line: ('- {1} old tests pass with the old code, and ran again with the new code.' format: { tests count }).
+			self line: ('- Old tests that pass with the old code, and ran again with the new code: {1}.' format: { tests count }).
 			tests unstable ifNotEmpty: [ :names |
 					self line: ('- These tests do not always end in the same way, and are not counted: {1}.' format:
 							 { (', ' join: (names collect: [ :each | '`{1}`' format: { each } ])) }) ] ].
 	check harmlessCount = 0 ifFalse: [
-			self line:
-				('- {1} pieces are gone from the files, but a user still finds them in Pharo or in another class.' format:
+			self line: ('- Pieces that are gone from the files, but that a user still finds in Pharo or in another class: {1}.' format:
 					 { check harmlessCount }) ].
 	check problems do: [ :each | self line: '- ' , each ].
-	check isComplete ifFalse: [ self line: '- Nothing could run, so every break is only possible.' ]
+	check isComplete ifFalse: [ self line: '- One version does not load here, so no code of the project ran. Every break in its code is only possible.' ]
 ]
 
 { #category : 'writing' }

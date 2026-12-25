@@ -15,6 +15,26 @@ BrkRunTest >> red: aString [
 ]
 
 { #category : 'tests' }
+BrkRunTest >> testCleanClones [
+	"One clone is clean, one has a changed file, and one has the lock of a command that was stopped."
+
+	| folder workspace |
+	folder := FileReference newTempFilePrefix: 'clones' suffix: ''.
+	folder ensureCreateDirectory.
+	[
+		(BrkCommand
+			 line:
+			 'for each in clean changed locked; do git init --quiet owner/$each; done; touch owner/changed/file owner/locked/.git/index.lock'
+			 in: folder) run.
+		workspace := (BrkWorkspace folder: folder / 'work' stockImage: nil)
+			             clones: folder;
+			             yourself.
+		workspace cleanClones.
+		self assert: ((folder / 'owner') directories collect: [ :each | each basename ]) asArray equals: #( 'clean' ) ] ensure: [
+		folder ensureDeleteAll ]
+]
+
+{ #category : 'tests' }
 BrkRunTest >> testCommand [
 
 	| run |

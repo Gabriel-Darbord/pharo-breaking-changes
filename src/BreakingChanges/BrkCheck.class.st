@@ -249,7 +249,7 @@ BrkCheck >> run [
 	self compare.
 	self sayWhatIsPublic.
 	self isComplete ifFalse: [ ^ self ].
-	progress value: ('Look for code that shows each of the {1} candidates' format: { breaks size }).
+	progress value: ('Look for code that shows each break. Candidates: {1}' format: { breaks size }).
 	(BrkProver old: old new: new) prove: breaks.
 	progress value: 'Run the old tests with the new code'.
 	tests := BrkOldTests old: old new: new.

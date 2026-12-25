@@ -6,13 +6,32 @@ Class {
 }
 
 { #category : 'private' }
+BrkBaselineComparisonTest >> clockVersion [
+
+	^ BrkVersionBuilder new
+		  package: 'Clock';
+		  class: #Clock;
+		  version
+]
+
+{ #category : 'private' }
+BrkBaselineComparisonTest >> dependency: aName at: aTag neededBy: packageNames [
+
+	^ {
+		  ('name' -> aName).
+		  ('project' -> ('BaselineOf' , aName)).
+		  ('repository' -> ('github://someone/{1}:{2}/src' format: {
+				    aName.
+				    aTag })).
+		  ('packages' -> { aName }).
+		  ('brings' -> { aName }).
+		  ('neededBy' -> packageNames) } asDictionary
+]
+
+{ #category : 'private' }
 BrkBaselineComparisonTest >> dependencyAt: aTag neededBy: packageNames [
 
-	^ { {
-		  ('name' -> 'Clock').
-		  ('project' -> 'BaselineOfClock').
-		  ('repository' -> ('github://someone/Clock:{1}/src' format: { aTag })).
-		  ('neededBy' -> packageNames) } asDictionary }
+	^ { (self dependency: 'Clock' at: aTag neededBy: packageNames) }
 ]
 
 { #category : 'private' }
@@ -22,9 +41,7 @@ BrkBaselineComparisonTest >> dependencyBreakNeededBy: packageNames [
 	| old new |
 	old := self version: { ('Core' -> #( 'Counter' )) } dependencies: (self dependencyAt: 'v1' neededBy: packageNames).
 	new := self version: { ('Core' -> #( 'Counter' )) } dependencies: (self dependencyAt: 'v2' neededBy: packageNames).
-	old dependencyVersion: (BrkVersionBuilder new
-			 class: #Clock;
-			 version).
+	old dependencyVersion: self clockVersion.
 	^ (BrkBaselineComparison old: old new: new) breaks
 ]
 
@@ -32,6 +49,17 @@ BrkBaselineComparisonTest >> dependencyBreakNeededBy: packageNames [
 BrkBaselineComparisonTest >> sentencesFrom: aVersion to: anotherVersion [
 
 	^ (BrkBaselineComparison old: aVersion new: anotherVersion) breaks collect: [ :each | each sentence ] as: Array
+]
+
+{ #category : 'tests' }
+BrkBaselineComparisonTest >> testDependencyDroppedIsInternal [
+
+	| old breaks |
+	old := self version: #(  ) dependencies: (self dependencyAt: 'v1' neededBy: #( 'Counter' )).
+	old dependencyVersion: self clockVersion.
+	breaks := (BrkBaselineComparison old: old new: (self version: #(  ))) breaks.
+	self assert: breaks first sentence equals: '`Clock` is gone. So `Clock` is gone'.
+	self deny: (breaks first visibilityIn: nil) isPublic
 ]
 
 { #category : 'tests' }
@@ -102,6 +130,22 @@ BrkBaselineComparisonTest >> testLoadLostToTheNetworkIsPossible [
 	new := self version: #(  ).
 	new problem: 'LGit_GIT_ERROR: failed to resolve address for github.com'.
 	self assert: (BrkLoadLost old: (self version: #(  )) new: new) isPossible
+]
+
+{ #category : 'tests' }
+BrkBaselineComparisonTest >> testOnlyTheDependencyThatLosesIsNamed [
+
+	| old new |
+	old := self
+		       version: #(  )
+		       dependencies:
+		       (self dependencyAt: 'v1' neededBy: #( 'Counter' )) , { (self dependency: 'Bell' at: 'v1' neededBy: #( 'Counter' )) }.
+	new := self
+		       version: #(  )
+		       dependencies:
+		       (self dependencyAt: 'v2' neededBy: #( 'Counter' )) , { (self dependency: 'Bell' at: 'v2' neededBy: #( 'Counter' )) }.
+	old dependencyVersion: self clockVersion.
+	self assert: (self sentencesFrom: old to: new) equals: #( '`Clock` goes from v1 to v2. So `Clock` is gone' )
 ]
 
 { #category : 'tests' }

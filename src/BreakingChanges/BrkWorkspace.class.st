@@ -42,6 +42,21 @@ BrkWorkspace >> baselineName: aString [
 	baselineName := aString
 ]
 
+{ #category : 'loading' }
+BrkWorkspace >> cleanClones [
+	"A load that was stopped can leave a clone with half of its files, or with the lock of Git. Iceberg then refuses the clone in each later load. Without it, Iceberg makes a new one."
+
+	clones exists ifFalse: [ ^ self ].
+	(BrkCommand
+		 line: 'find . -maxdepth 5 -type d -name .git | while read -r git; do
+	clone=${git%/.git}
+	if [ -e "$git/index.lock" ] || [ -n "$(git -C "$clone" status --porcelain 2>&1)" ]; then rm -rf "$clone"; fi
+done'
+		 in: clones)
+		seconds: 120;
+		run
+]
+
 { #category : 'accessing' }
 BrkWorkspace >> clones [
 	"The Git repositories of the dependencies. The images share them, so that each one comes once."

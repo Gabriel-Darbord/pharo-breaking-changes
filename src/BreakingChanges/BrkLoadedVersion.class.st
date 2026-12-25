@@ -156,13 +156,15 @@ BrkLoadedVersion >> dependencyPackageNames [
 BrkLoadedVersion >> dependencyVersion [
 	"The other projects that came with this one, as one version. Their code is only in the image, so the image writes it."
 
-	| exported |
+	| exported packages |
+	packages := self dependencyPackageNames asArray.
+	packages ifEmpty: [ ^ BrkVersion new ].
 	exported := folder / 'dependencies'.
 	self
 		ask: 'export'
 		with: {
 				('folder' -> exported fullName).
-				('packages' -> self dependencyPackageNames asArray) }
+				('packages' -> packages) }
 		for: workspace loadSeconds.
 	^ (BrkVersionReader readFolder: exported)
 		  label: name , ' dependencies';
@@ -274,6 +276,7 @@ BrkLoadedVersion >> loadNames: names [
 
 	problem := nil.
 	loadedNames := names.
+	workspace cleanClones.
 	image := workspace stockImage copyTo: folder.
 	loadRun := image runAndSave: (self loadScriptFor: names) named: 'load' for: workspace loadSeconds.
 	loadRun succeeded ifFalse: [ problem := loadRun message ]

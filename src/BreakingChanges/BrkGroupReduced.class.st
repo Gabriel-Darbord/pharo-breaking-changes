@@ -25,7 +25,7 @@ BrkGroupReduced >> kind [
 	^ 'baseline-group-reduced'
 ]
 
-{ #category : 'proof' }
+{ #category : 'proofs' }
 BrkGroupReduced >> questions [
 	"A package can also come because another one requires it."
 
@@ -35,7 +35,7 @@ names := OrderedCollection with: {2}.
 index := 1.
 [ index <= names size ] whileTrue: [
 	(version packagesForSpecNamed: (names at: index)) do: [ :package |
-		names addAll: (({ package name } , package requires) reject: [ :each | names includes: each ]) ].
+		names addAll: ((package requires copyWith: package name) reject: [ :each | names includes: each ]) ].
 	index := index + 1 ].
 self assert: (names includes: {3})' format: {
 				    details.

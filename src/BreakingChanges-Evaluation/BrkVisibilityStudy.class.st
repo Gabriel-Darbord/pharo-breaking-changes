@@ -43,6 +43,13 @@ BrkVisibilityStudy >> addVersion: aVersion named: aName [
 ]
 
 { #category : 'rules' }
+BrkVisibilityStudy >> isHidden: aMethod [
+	"What the rules of the tool say, without the uses."
+
+	^ (self isInPublicProtocol: aMethod) not or: [ aMethod isExample or: [ aMethod isForTools or: [ aMethod isInitialization ] ] ]
+]
+
+{ #category : 'rules' }
 BrkVisibilityStudy >> isInPublicProtocol: aMethod [
 
 	^ (aMethod protocol includesSubstring: 'private' caseSensitive: false) not
@@ -98,7 +105,8 @@ BrkVisibilityStudy >> rowOf: aName [
 		         [ :method :user | shown includes: method selector ].
 		         [ :method :user |
 		         (1 to: users size) anySatisfy: [ :index | index ~= user and: [ (used at: index) includes: method selector ] ] ].
-		         [ :method :user | (self isInPublicProtocol: method) or: [ shown includes: method selector ] ] }.
+		         [ :method :user | (self isInPublicProtocol: method) or: [ shown includes: method selector ] ].
+		         [ :method :user | (self isHidden: method) not or: [ shown includes: method selector ] ] }.
 	^ {
 		  aName.
 		  users size.

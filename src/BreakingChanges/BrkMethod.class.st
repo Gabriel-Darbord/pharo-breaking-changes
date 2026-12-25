@@ -98,7 +98,16 @@ BrkMethod >> isDeprecated [
 { #category : 'testing' }
 BrkMethod >> isExample [
 
-	^ self pragmaNames includesAny: #( #example #script #sampleInstance )
+	^ self pragmaNames includesAny: #( #example #example: #example:order: #gtExample #script #script: #sampleInstance )
+]
+
+{ #category : 'testing' }
+BrkMethod >> isForTools [
+	"A tool finds me by my pragma and calls me: the inspector, the menu of the world or the settings browser."
+
+	^ self pragmaNames includesAny:
+		  #( #inspectorPresentationOrder:title: #inspectorPresentationOrder:title:if: #gtInspectorPresentationOrder:
+		     #worldMenu #systemsettings )
 ]
 
 { #category : 'testing' }
@@ -106,6 +115,12 @@ BrkMethod >> isHarmlessToCall [
 	"I send no message, so that nil can take the place of my arguments and a new object can run me."
 
 	^ self messages isEmpty and: [ self ast pragmas isEmpty and: [ (self ast isFaulty or: [ self isAbstract ]) not ] ]
+]
+
+{ #category : 'testing' }
+BrkMethod >> isInitialization [
+
+	^ self selector beginsWith: 'initialize'
 ]
 
 { #category : 'private' }
