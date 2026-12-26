@@ -7,7 +7,8 @@ Class {
 	#name : 'BrkPaperVersion',
 	#superclass : 'BrkLoadedVersion',
 	#instVars : [
-		'dependencyVersion'
+		'dependencyVersion',
+		'refusal'
 	],
 	#category : 'BreakingChanges-Tests',
 	#package : 'BreakingChanges-Tests'
@@ -37,6 +38,11 @@ BrkPaperVersion >> dependencyVersion: aVersion [
 	dependencyVersion := aVersion
 ]
 
+{ #category : 'loading' }
+BrkPaperVersion >> describe [
+	"There is no image to ask."
+]
+
 { #category : 'accessing' }
 BrkPaperVersion >> groups: associations dependencies: aCollection [
 	"The packages of the project are all that the groups bring."
@@ -54,6 +60,13 @@ BrkPaperVersion >> isLoaded [
 	^ problem isNil
 ]
 
+{ #category : 'loading' }
+BrkPaperVersion >> loadNames: names withClones: aFileReference [
+
+	loadedNames := names.
+	problem := refusal value: names value: aFileReference
+]
+
 { #category : 'accessing' }
 BrkPaperVersion >> problem: aString [
 
@@ -62,10 +75,23 @@ BrkPaperVersion >> problem: aString [
 	loadRun := BrkRun status: 1 log: aString
 ]
 
+{ #category : 'accessing' }
+BrkPaperVersion >> refuse: aBlock [
+	"The block gets the names and the clones of a load, and answers its problem or nil."
+
+	refusal := aBlock
+]
+
 { #category : 'initialization' }
 BrkPaperVersion >> setVersion: aVersion [
 
 	version := aVersion.
 	name := 'paper'.
 	facts := Dictionary new
+]
+
+{ #category : 'initialization' }
+BrkPaperVersion >> workspace: aWorkspace [
+
+	workspace := aWorkspace
 ]

@@ -70,6 +70,24 @@ BrkWorkspace >> clones: aFileReference [
 	clones := aFileReference
 ]
 
+{ #category : 'loading' }
+BrkWorkspace >> emptyClonesFor: aName [
+	"A folder of its own, for the version of this name."
+
+	| own |
+	own := folder / ('clones-' , aName).
+	own exists ifTrue: [
+			(BrkCommand
+				 arguments: {
+						 'rm'.
+						 '-rf'.
+						 own fullName }
+				 in: folder)
+				seconds: 120;
+				run ].
+	^ own ensureCreateDirectory
+]
+
 { #category : 'accessing' }
 BrkWorkspace >> folder [
 

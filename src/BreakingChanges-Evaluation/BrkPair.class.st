@@ -80,9 +80,10 @@ BrkPair >> authorLevel [
 
 { #category : 'private' }
 BrkPair >> cloneIn: aFolder [
+	"One for each version of Pharo, because these run at the same time."
 
 	| clone run |
-	clone := aFolder / project.
+	clone := aFolder / (project , '-' , pharo).
 	clone exists ifTrue: [ ^ clone ].
 	run := (BrkCommand
 		        arguments: {
@@ -113,21 +114,30 @@ BrkPair >> compareIn: aFolder [
 ]
 
 { #category : 'private' }
-BrkPair >> loadAgain: aLoadedVersion [
+BrkPair >> load: aLoadedVersion withClones: aFileReference [
 
 	| image run |
-	workspace cleanClones.
 	image := workspace stockImage copyTo: workspace folder / ('again-' , aLoadedVersion name).
 	run := image
 		       runAndSave: ('IceLibgitRepository shareRepositoriesBetweenImages: true.
 IceLibgitRepository sharedRepositoriesLocation: {1} asFileReference.
 {2}' format: {
-					        workspace clones fullName printString.
+					        aFileReference fullName printString.
 					        (aLoadedVersion loadExpressionFor: aLoadedVersion loadedNames from: aLoadedVersion version sourceFolder fullName) })
 		       named: 'load'
 		       for: workspace loadSeconds.
 	run succeeded ifFalse: [ BrkError signal: run message ].
 	^ image
+]
+
+{ #category : 'private' }
+BrkPair >> loadAgain: aLoadedVersion [
+	"The tool tries a load that failed again without the clones of other loads, and so do I."
+
+	workspace cleanClones.
+	^ [ self load: aLoadedVersion withClones: workspace clones ]
+		  on: BrkError
+		  do: [ self load: aLoadedVersion withClones: (workspace emptyClonesFor: 'again-' , aLoadedVersion name) ]
 ]
 
 { #category : 'accessing' }

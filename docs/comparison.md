@@ -74,6 +74,9 @@ When one of the versions does not load, nothing can run. All breaks in the code 
 then possible, and the lost load itself is the only certain one. An error of the
 network makes a lost load only possible.
 
+The loads share the clones of the other projects. A load that fails is tried again
+without them, because a clone that is already there can be the cause of the failure.
+
 ## What to use instead
 
 For a method or a class that is gone, the tool looks for a replacement, in this

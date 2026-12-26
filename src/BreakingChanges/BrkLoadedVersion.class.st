@@ -20,7 +20,8 @@ Class {
 		'loadRun',
 		'loadedNames',
 		'alsoNames',
-		'firstProblem'
+		'firstProblem',
+		'clones'
 	],
 	#category : 'BreakingChanges-Images',
 	#package : 'BreakingChanges',
@@ -245,14 +246,20 @@ BrkLoadedVersion >> literalsAfter: aKeyword [
 
 { #category : 'loading' }
 BrkLoadedVersion >> load [
-	"The groups of the tests need more than a user does. When they do not load, a user can still have the default group. The last try is made in any case, because a server can fail once."
+	"The groups of the tests need more than a user does. When they do not load, a user can still have the default group. Each new try begins without the clones of other loads: a server can fail once, and Pharo 15 can fail to use a clone that is already there."
 
+	| attempts |
 	self baselineName ifNil: [ ^ problem := 'It has no baseline' ].
-	self loadNames: self wantedNames.
-	self isLoaded ifTrue: [ ^ self describe ].
-	firstProblem := problem.
-	self wantedNames = self wantedGroups ifFalse: [ self loadNames: self wantedGroups ].
-	self isLoaded ifFalse: [ self loadNames: #( 'default' ) ].
+	self loadNames: self wantedNames withClones: workspace clones.
+	attempts := OrderedCollection new.
+	self isLoaded ifFalse: [
+			attempts
+				addIfNotPresent: self wantedNames;
+				addIfNotPresent: self wantedGroups;
+				addIfNotPresent: #( 'default' ) ].
+	[ self isLoaded or: [ attempts isEmpty ] ] whileFalse: [
+			self loadNames: attempts removeFirst withClones: (workspace emptyClonesFor: name).
+			firstProblem ifNil: [ firstProblem := problem ] ].
 	self isLoaded ifTrue: [ self describe ]
 ]
 
@@ -272,10 +279,11 @@ BrkLoadedVersion >> loadExpressionFor: names from: aFolderName [
 ]
 
 { #category : 'loading' }
-BrkLoadedVersion >> loadNames: names [
+BrkLoadedVersion >> loadNames: names withClones: aFileReference [
 
 	problem := nil.
 	loadedNames := names.
+	clones := aFileReference.
 	workspace cleanClones.
 	image := workspace stockImage copyTo: folder.
 	loadRun := image runAndSave: (self loadScriptFor: names) named: 'load' for: workspace loadSeconds.
@@ -299,7 +307,7 @@ IceLibgitRepository sharedRepositoriesLocation: {2} asFileReference ensureCreate
 	Smalltalk packageOrganizer packageNames do: [ :each | stream << each; lf ] ].
 {4}' format: {
 			  self baselineName.
-			  workspace clones fullName printString.
+			  clones fullName printString.
 			  self stockPackagesFile fullName printString.
 			  (self loadExpressionFor: names from: version sourceFolder fullName) }
 ]
