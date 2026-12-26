@@ -57,7 +57,6 @@
 	{"project": "Containers-Stack", "repository": "https://github.com/pharo-containers/Containers-Stack", "old": "v1.0", "new": "v1.0.1", "pharo": "15"},
 	{"project": "Glorp", "repository": "https://github.com/pharo-rdbms/glorp", "old": "v9.0.7", "new": "v9.0.8", "pharo": "14"},
 	{"project": "Matrix", "repository": "https://github.com/PolyMathOrg/vector-matrix", "old": "v1.0.2", "new": "v1.0.3", "pharo": "13"},
-	{"project": "OSSubprocess", "repository": "https://github.com/pharo-contributions/OSSubprocess", "old": "v2.0.1", "new": "v20.0", "pharo": "13"},
 	{"project": "PolyMath", "repository": "https://github.com/PolyMathOrg/PolyMath", "old": "v1.0.4", "new": "v1.0.5", "pharo": "14"},
 	{"project": "TaskIt", "repository": "https://github.com/pharo-contributions/taskit", "old": "v1.1.1", "new": "v1.2.0", "pharo": "13"},
 	{"project": "Teapot", "repository": "https://github.com/zeroflag/Teapot", "old": "v2.6.0", "new": "v2.7.0", "pharo": "13"},
