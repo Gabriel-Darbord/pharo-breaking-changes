@@ -32,9 +32,10 @@ BrkAncestorLost >> asJSON [
 { #category : 'explaining' }
 BrkAncestorLost >> explains: aTestResult [
 
-	^ aTestResult selector isNotNil and: [
-			  (self isReceiver: (aTestResult receiver copyReplaceAll: ' class' with: '')) and: [
-				  lostMethods anySatisfy: [ :each | each selector = aTestResult selector ] ] ]
+	^ (aTestResult selector isNotNil and: [
+			   (self isReceiver: (aTestResult receiver copyReplaceAll: ' class' with: '')) and: [
+				   lostMethods anySatisfy: [ :each | each selector = aTestResult selector ] ] ]) or: [
+		  lostMethods anySatisfy: [ :each | self does: aTestResult message sayThatNobodyWrote: each ] ]
 ]
 
 { #category : 'private' }
@@ -60,15 +61,7 @@ BrkAncestorLost >> questions [
 	"A class can lose a trait and keep its methods. Then nobody sees it."
 
 	| questions |
-	questions := lostMethods
-		             collect: [ :each |
-				             BrkSnippet question: ('self assert: ({1}{2} canUnderstand: {3})' format: {
-							              self classExpression.
-							              (each isClassSide
-								               ifTrue: [ ' class' ]
-								               ifFalse: [ '' ]).
-							              each selector printString }) ]
-		             as: OrderedCollection.
+	questions := lostMethods flatCollect: [ :each | self questionsAbout: each ] as: OrderedCollection.
 	self isTraitLost ifFalse: [
 			questions add: (BrkSnippet question: ('self assert: ({1} inheritsFrom: {2})' format: {
 							  self classExpression.

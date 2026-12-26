@@ -36,7 +36,8 @@ BrkReport >> writeBehaviourChanges [
 	changes := check behaviourChanges.
 	changes ifEmpty: [ ^ self ].
 	self title: 'Changes of behaviour' level: 2.
-	self line: 'These tests of the old version pass with its code, and fail with the new code. Nothing that they use is gone.'.
+	self line:
+		'These tests of the old version pass with its code, and fail with the new code. No break of this report explains them.'.
 	stream lf.
 	self
 		items: changes

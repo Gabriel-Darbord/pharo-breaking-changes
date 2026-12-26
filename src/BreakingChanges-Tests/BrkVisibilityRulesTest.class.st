@@ -33,6 +33,21 @@ BrkVisibilityRulesTest >> setUp [
 ]
 
 { #category : 'tests' }
+BrkVisibilityRulesTest >> testClassSlotUsedByAClassSideIsPublic [
+	"The instance side of a subclass cannot see it."
+
+	| class |
+	builder
+		class: #Counter superclass: #Object with: [ :definition | definition classInstVarNames: #( current last ) ];
+		class: #BigCounter superclass: #Counter;
+		classMethod: 'reset current := nil' in: #BigCounter;
+		method: 'forget last := nil' in: #BigCounter.
+	class := builder version classNamed: #Counter.
+	self assert: ((self rulesWith: #(  )) visibilityOfClassSlot: #current in: class) isPublic.
+	self deny: ((self rulesWith: #(  )) visibilityOfClassSlot: #last in: class) isPublic
+]
+
+{ #category : 'tests' }
 BrkVisibilityRulesTest >> testExamplesAreInternal [
 
 	builder

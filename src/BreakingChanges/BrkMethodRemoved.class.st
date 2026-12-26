@@ -14,6 +14,7 @@ BrkMethodRemoved >> acceptsMessage: aString [
 	"`Instance of Counter class did not understand #new:`. Another class can miss a message of the same name."
 
 	| parts |
+	(self does: aString sayThatNobodyWrote: method) ifTrue: [ ^ true ].
 	parts := aString substrings: ' '.
 	^ (aString includesSubstring: 'did not understand #' , self selector) and: [
 			  parts last = ('#' , self selector) and: [
@@ -51,7 +52,8 @@ BrkMethodRemoved >> classExpression [
 { #category : 'explaining' }
 BrkMethodRemoved >> explains: aTestResult [
 
-	^ aTestResult selector = self selector asString and: [ self isReceiverOf: aTestResult ]
+	^ (aTestResult selector = self selector asString and: [ self isReceiverOf: aTestResult ]) or: [
+		  self does: aTestResult message sayThatNobodyWrote: method ]
 ]
 
 { #category : 'accessing' }
@@ -66,13 +68,7 @@ BrkMethodRemoved >> questions [
 
 	^ self answersEverything
 		  ifTrue: [ #(  ) ]
-		  ifFalse: [
-				  { (BrkSnippet question: ('self assert: ({1}{2} canUnderstand: {3})' format: {
-							    self classExpression.
-							    (self isClassSide
-								     ifTrue: [ ' class' ]
-								     ifFalse: [ '' ]).
-							    self selector printString })) } ]
+		  ifFalse: [ self questionsAbout: method ]
 ]
 
 { #category : 'accessing' }

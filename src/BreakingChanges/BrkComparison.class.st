@@ -138,6 +138,7 @@ BrkComparison >> compareClass: anOldClass [
 	self compareVariablesOf: anOldClass with: newClass.
 	self compareAncestorsOf: anOldClass with: newClass.
 	self compareMethodsOf: anOldClass with: newClass.
+	self compareTraitMethodsOf: anOldClass with: newClass.
 	self compareDutiesOf: anOldClass with: newClass
 ]
 
@@ -181,7 +182,7 @@ BrkComparison >> compareMethod: aMethod with: aNewMethod of: anOldClass with: aN
 		with: aNewMethod
 		of: anOldClass
 		with: aNewClass.
-	((aNewMethod isAbstract and: [ aMethod isAbstract not ]) or: [ aNewMethod refuses and: [ aMethod refuses not ] ]) ifTrue: [
+	(aMethod hasCode and: [ aNewMethod hasCode not ]) ifTrue: [
 			self add: (BrkMethodAbstract new
 					 oldClass: anOldClass newClass: aNewClass;
 					 method: aMethod newMethod: aNewMethod) ]
@@ -205,11 +206,44 @@ BrkComparison >> compareMethodsOf: anOldClass with: aNewClass [
 ]
 
 { #category : 'comparing' }
+BrkComparison >> compareTraitMethod: aMethod of: anOldClass with: aNewClass [
+
+	| now |
+	now := aNewClass lookup: aMethod selector classSide: aMethod isClassSide.
+	now ifNil: [ ^ self addRemovedMethod: aMethod of: anOldClass with: aNewClass ].
+	(aMethod hasCode and: [ now hasCode not ]) ifTrue: [
+			self add: (BrkMethodAbstract new
+					 oldClass: anOldClass newClass: aNewClass;
+					 method: aMethod newMethod: now) ]
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareTraitMethodsOf: anOldClass with: aNewClass [
+	"The class can still use the trait, and leave out a method of it or no longer give it a second name. What the trait itself lost, or lost with the whole trait, is said elsewhere."
+
+	#( false true ) do: [ :side |
+			(anOldClass traitSelectorsOnClassSide: side) asArray sorted
+				select: [ :each |
+						(anOldClass localMethod: each classSide: side) isNil and: [
+								self
+									isTraitMethod: each
+									onClassSide: side
+									leftOutOf: aNewClass
+									from: anOldClass ] ]
+				thenDo: [ :each |
+						self
+							compareTraitMethod: ((anOldClass traitMethod: each classSide: side) named: each in: anOldClass)
+							of: anOldClass
+							with: aNewClass ] ]
+]
+
+{ #category : 'comparing' }
 BrkComparison >> compareVariablesOf: anOldClass with: aNewClass [
 
 	| kinds |
 	kinds := {
 		         (#slot -> [ :class | class slots -> class allSlots ]).
+		         (#classSlot -> [ :class | class classSlots -> class allClassSlots ]).
 		         (#classVariable -> [ :class | class classVariables -> class allClassVariables ]).
 		         (#pool -> [ :class | class pools -> class allPools ]) }.
 	kinds do: [ :kind |
@@ -303,10 +337,28 @@ BrkComparison >> isStillThere: aClassName [
 ]
 
 { #category : 'private' }
+BrkComparison >> isTraitMethod: aSelector onClassSide: aBoolean leftOutOf: aNewClass from: anOldClass [
+	"The trait still has the method, and the class does not get it from there."
+
+	| use original trait |
+	use := (anOldClass compositionOnClassSide: aBoolean) uses detect: [ :each |
+		       (anOldClass methodOf: each named: aSelector classSide: aBoolean) isNotNil ].
+	original := use originalOf: aSelector.
+	trait := new definedClassNamed: use traitName.
+	^ trait isNotNil and: [
+			  (trait lookup: original classSide: aBoolean) isNotNil and: [
+					  (original ~= aSelector or: [ self usesTrait: use traitName in: aNewClass ]) and: [
+						  (aNewClass traitMethod: aSelector classSide: aBoolean) isNil ] ] ]
+]
+
+{ #category : 'private' }
 BrkComparison >> methodsOf: anOldClass lostBy: aNewClass from: classNames [
+	"What the class left out of a trait was never there."
 
 	^ (classNames flatCollect: [ :each | (old definedClassNamed: each) ifNil: [ #(  ) ] ifNotNil: [ :class | class methods ] ])
-		  select: [ :each | (aNewClass lookup: each selector classSide: each isClassSide) isNil ]
+		  select: [ :each |
+				  (anOldClass lookup: each selector classSide: each isClassSide) isNotNil and: [
+					  (aNewClass lookup: each selector classSide: each isClassSide) isNil ] ]
 ]
 
 { #category : 'private' }
@@ -369,4 +421,10 @@ BrkComparison >> userOfTrait: aTraitName [
 						  (self class: each has: aTraitName) and: [
 							  (new definedClassNamed: each name) ifNil: [ false ] ifNotNil: [ :class | self class: class has: aTraitName ] ] ] ]
 		  ifNone: [ nil ]
+]
+
+{ #category : 'private' }
+BrkComparison >> usesTrait: aTraitName in: aClass [
+
+	^ aClass withSuperclasses anySatisfy: [ :each | self class: each has: aTraitName ]
 ]

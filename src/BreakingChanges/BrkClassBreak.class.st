@@ -39,6 +39,18 @@ BrkClassBreak >> className [
 	^ oldClass name
 ]
 
+{ #category : 'explaining' }
+BrkClassBreak >> does: aString sayThatNobodyWrote: aMethod [
+	"`Bag had the subclass responsibility to implement #do:` and `#add: should not have been implemented in Point`"
+
+	| words |
+	(#( 'subclass responsibility' 'should not have been implemented' ) anySatisfy: [ :each | aString includesSubstring: each ])
+		ifFalse: [ ^ false ].
+	words := aString substrings: ' .,'.
+	^ (words includes: '#' , aMethod selector) and: [
+		  (words includes: 'class') = aMethod isClassSide and: [ words anySatisfy: [ :each | self isReceiver: each ] ] ]
+]
+
 { #category : 'private' }
 BrkClassBreak >> isReceiver: aClassName [
 
@@ -75,6 +87,25 @@ BrkClassBreak >> packageName [
 	"The package of the piece that is gone."
 
 	^ oldClass packageName
+]
+
+{ #category : 'proofs' }
+BrkClassBreak >> questionsAbout: aMethod [
+	"Whether objects still understand the message. A class above can answer it only to say that a subclass must write the method, and that is no help to a user. The code runs with nil as self, which understands assert: and not deny:."
+
+	| receiver questions |
+	receiver := aMethod isClassSide
+		            ifTrue: [ self classExpression , ' class' ]
+		            ifFalse: [ self classExpression ].
+	questions := OrderedCollection with: 'self assert: ({1} canUnderstand: {2})'.
+	aMethod hasCode ifTrue: [
+		questions add: 'self assert: ((#( subclassResponsibility shouldNotImplement ) includes: ({1} lookupSelector: {2}) markerOrNil) not)' ].
+	^ questions
+		  collect: [ :each |
+				  BrkSnippet question: (each format: {
+							   receiver.
+							   aMethod selector printString }) ]
+		  as: Array
 ]
 
 { #category : 'accessing' }

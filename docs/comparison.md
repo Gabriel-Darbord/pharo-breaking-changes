@@ -19,10 +19,10 @@
 | `class-removed` | A class or a trait is gone, or has another name. |
 | `type-changed` | A class became a trait, or a trait became a class. |
 | `ancestor-lost` | A class no longer inherits from a class, or no longer uses a trait. |
-| `method-removed` | Objects of a class no longer understand a message. This is also so when the method has another number of arguments. Extension methods and methods of the class side count too. |
+| `method-removed` | Objects of a class no longer understand a message. This is also so when the method has another number of arguments, when the class leaves it out of a trait (`TCount - {#reset}`), and when it no longer gives it a second name (`TCount @ {#size->#count}`). Extension methods and methods of the class side count too. |
 | `method-abstract` | A method had code, and now each subclass must write it. Or a new method that each subclass must write came into a class. |
 | `message-required` | The project now sends a message to an object that a user made, and this object does not know it. Only an old test can show this: it holds such an object, for example a mock. |
-| `slot-removed`, `class-variable-removed`, `pool-removed` | A subclass of a user can no longer read the variable. |
+| `slot-removed`, `class-slot-removed`, `class-variable-removed`, `pool-removed` | A subclass of a user can no longer read the variable. |
 | `exception-changed` | A method signals another exception, and a handler of the old one does not catch it. |
 | `block-arguments-changed` | A method gives another number of values to a block. |
 | `baseline-removed`, `baseline-group-removed`, `baseline-package-removed` | A name that the baseline of a user can ask for is gone. |
@@ -30,10 +30,16 @@
 | `dependency-changed` | Another project comes in another version, or no longer comes, and classes or methods went away with that. |
 | `pharo-version-dropped` | The old version loads in this version of Pharo, and the new one does not. |
 
+The tool reads only the packages of your project. When a class now leaves out a
+method of a trait that comes from Pharo or from another project, only an old test can
+show it.
+
 These changes are **no break**, and the tool does not report them:
 
 - A method or a slot that moved up to a superclass. Objects still have it.
-- A method that is gone from the project, when Pharo has the same one.
+- A method that is gone from the project, when Pharo has the same one. It is a break
+  when the one of Pharo only says that a subclass must write it, as `Collection>>#do:`
+  does.
 - A class that moved to another package of the same group.
 - A class or a method that is deprecated and still works. It is in the list
   *Newly deprecated*.

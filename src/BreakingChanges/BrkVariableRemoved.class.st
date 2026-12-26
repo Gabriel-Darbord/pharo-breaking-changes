@@ -1,7 +1,7 @@
 "
 A slot, a class variable or a pool of a class is gone. Only a subclass, or an extension method, can see it.
 
-My variable kind is #slot, #classVariable or #pool.
+My variable kind is #slot, #classSlot, #classVariable or #pool. A #classSlot is a variable of the class side.
 "
 Class {
 	#name : 'BrkVariableRemoved',
@@ -24,13 +24,29 @@ BrkVariableRemoved >> asJSON [
 ]
 
 { #category : 'private' }
+BrkVariableRemoved >> behaviorName [
+	"The class side has variables of its own."
+
+	^ variableKind = #classSlot
+		  ifTrue: [ oldClass name , ' class' ]
+		  ifFalse: [ oldClass name asString ]
+]
+
+{ #category : 'private' }
 BrkVariableRemoved >> codeOfSubclass [
 	"A user sees the variable from a subclass."
 
-	^ '| subclass |
+	^ (variableKind = #classSlot
+		   ifTrue: [
+				   '| subclass |
+subclass := {1} newAnonymousSubclass.
+subclass class compile: ''readTheVariable ^ {2}''.
+subclass readTheVariable' ]
+		   ifFalse: [
+				   '| subclass |
 subclass := {1} newAnonymousSubclass.
 subclass compile: ''readTheVariable ^ {2}''.
-subclass basicNew readTheVariable' format: {
+subclass basicNew readTheVariable' ]) format: {
 			  self classExpression.
 			  variableName }
 ]
@@ -40,6 +56,7 @@ BrkVariableRemoved >> kind [
 
 	^ {
 		  (#slot -> 'slot-removed').
+		  (#classSlot -> 'class-slot-removed').
 		  (#classVariable -> 'class-variable-removed').
 		  (#pool -> 'pool-removed') } asDictionary at: variableKind
 ]
@@ -49,6 +66,7 @@ BrkVariableRemoved >> noun [
 
 	^ {
 		  (#slot -> 'slot').
+		  (#classSlot -> 'slot').
 		  (#classVariable -> 'class variable').
 		  (#pool -> 'pool') } asDictionary at: variableKind
 ]
@@ -66,7 +84,7 @@ BrkVariableRemoved >> questions [
 BrkVariableRemoved >> sentence [
 
 	^ '`{1}` no longer has the {2} `{3}`' format: {
-			  oldClass name.
+			  self behaviorName.
 			  self noun.
 			  variableName }
 ]
@@ -75,7 +93,7 @@ BrkVariableRemoved >> sentence [
 BrkVariableRemoved >> subject [
 
 	^ '{1} {2}' format: {
-			  oldClass name.
+			  self behaviorName.
 			  variableName }
 ]
 
@@ -95,5 +113,7 @@ BrkVariableRemoved >> variableName [
 { #category : 'visibility' }
 BrkVariableRemoved >> visibilityIn: someRules [
 
-	^ someRules visibilityOfVariable: variableName in: oldClass
+	^ variableKind = #classSlot
+		  ifTrue: [ someRules visibilityOfClassSlot: variableName in: oldClass ]
+		  ifFalse: [ someRules visibilityOfVariable: variableName in: oldClass ]
 ]

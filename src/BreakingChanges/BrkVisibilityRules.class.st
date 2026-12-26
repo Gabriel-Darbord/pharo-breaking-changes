@@ -64,13 +64,13 @@ BrkVisibilityRules >> setVersion: aVersion settings: someSettings [
 ]
 
 { #category : 'private' }
-BrkVisibilityRules >> userOfVariable: aName in: aClass [
+BrkVisibilityRules >> subclassOf: aClass whoseMethods: aBlock use: names [
+	"The block gives the methods of a class that can see the variable."
 
-	| names |
-	names := self variablesBehind: aName.
 	^ version classes
 		  detect: [ :each |
-			  (each inheritsFrom: aClass name) and: [ each methods anySatisfy: [ :method | method variableNames includesAny: names ] ] ]
+			  (each inheritsFrom: aClass name) and: [
+				  (aBlock value: each) anySatisfy: [ :method | method variableNames includesAny: names ] ] ]
 		  ifNone: [ nil ]
 ]
 
@@ -102,6 +102,15 @@ BrkVisibilityRules >> visibilityOfClass: aClass [
 ]
 
 { #category : 'visibility' }
+BrkVisibilityRules >> visibilityOfClassSlot: aName in: aClass [
+	"Only the class side of a subclass can see it."
+
+	^ self
+		  visibilityOfVariableIn: aClass
+		  usedBy: (self subclassOf: aClass whoseMethods: [ :each | each methodsOnClassSide: true ] use: { aName asString })
+]
+
+{ #category : 'visibility' }
 BrkVisibilityRules >> visibilityOfMethod: aMethod [
 
 	(self saidBySettings: {
@@ -119,10 +128,18 @@ BrkVisibilityRules >> visibilityOfMethod: aMethod [
 { #category : 'visibility' }
 BrkVisibilityRules >> visibilityOfVariable: aName in: aClass [
 
+	^ self
+		  visibilityOfVariableIn: aClass
+		  usedBy: (self subclassOf: aClass whoseMethods: [ :each | each methods ] use: (self variablesBehind: aName))
+]
+
+{ #category : 'private' }
+BrkVisibilityRules >> visibilityOfVariableIn: aClass usedBy: aSubclass [
+
 	(self saidBySettings: {
 			 aClass packageName.
 			 aClass name }) ifNotNil: [ :said | ^ said ].
-	^ (self userOfVariable: aName in: aClass)
+	^ aSubclass
 		  ifNil: [ BrkVisibility internal: 'no subclass in the project uses it' ]
 		  ifNotNil: [ :class | BrkVisibility public: ('the subclass `{1}` uses it' format: { class name }) ]
 ]

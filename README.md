@@ -56,8 +56,8 @@ The exit status is 1 when the number `v2.1.0` promises too much.
 
 - **Certain breaks**, each with its proof. A break without a proof is in another
   list, with the title *Possible breaks*.
-- **Changes of behaviour**: the old tests that fail with the new code, when
-  nothing that they use is gone.
+- **Changes of behaviour**: the old tests that fail with the new code, when no
+  break of the report explains it.
 - **The smallest honest version number**, by the rules of
   [Semantic Versioning](https://semver.org).
 - **Drafts**: an entry for the changelog, a page that says how to move to the new

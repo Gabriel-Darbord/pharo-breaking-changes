@@ -57,6 +57,22 @@ BrkVersionTest >> testLookupGoesUpAndThroughTraits [
 ]
 
 { #category : 'tests' }
+BrkVersionTest >> testLookupObeysTheTraitComposition [
+
+	| class |
+	class := (BrkVersionBuilder new
+		          trait: #TCount;
+		          method: 'count ^ 3' in: #TCount;
+		          method: 'reset ^ 0' in: #TCount;
+		          class: #Counter superclass: #Object traits: '(TCount @ {#size->#count}) - {#reset}';
+		          version) classNamed: #Counter.
+	self assert: (class lookup: #size classSide: false) selector equals: #count.
+	self assert: (class lookup: #count classSide: false) selector equals: #count.
+	self assert: (class lookup: #reset classSide: false) isNil.
+	self assertCollection: (class traitSelectorsOnClassSide: false) hasSameElements: #( count size )
+]
+
+{ #category : 'tests' }
 BrkVersionTest >> testTestClassOfAnotherProject [
 	"The version does not hold the superclass."
 
@@ -75,8 +91,22 @@ BrkVersionTest >> testTestClassOfAnotherProject [
 { #category : 'tests' }
 BrkVersionTest >> testTestPackage [
 
-	self assert: (BrkVersion new isTestPackage: 'Counter-Tests-Core').
-	self assert: (BrkVersion new isTestPackage: 'Counter-Test').
-	self deny: (BrkVersion new isTestPackage: 'Counter-Core').
-	self deny: (BrkVersion new isTestPackage: 'LatestNews')
+	#( 'Counter-Tests-Core' 'Counter-Test' ) do: [ :each | self assert: (BrkVersion new isTestPackage: each) ].
+	#( 'Counter-Core' 'LatestNews' 'Counter-Testing' 'Counter-Testers' ) do: [ :each |
+		self deny: (BrkVersion new isTestPackage: each) ]
+]
+
+{ #category : 'tests' }
+BrkVersionTest >> testTraitCompositionReadsEachForm [
+
+	{
+		('TCount - #reset' -> #( TCount )).
+		('TCount - #( reset step )' -> #( TCount )).
+		('(TCount + TClock withPrecedenceOf: TClock) - {#reset}' -> #( TCount TClock )).
+		('{}' -> #(  )).
+		(nil -> #(  )) } do: [ :each |
+			| composition |
+			composition := BrkTraitComposition from: each key.
+			self assert: composition traitNames equals: each value.
+			composition uses do: [ :use | self assert: (use originalOf: #reset) isNil ] ]
 ]

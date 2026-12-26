@@ -115,9 +115,9 @@ BrkVersion >> initialize [
 
 { #category : 'testing' }
 BrkVersion >> isTestPackage: aPackageName [
-	"The rule of VisibilityDeductor: one of the words between the dashes is Test or Tests."
+	"The rule of VisibilityDeductor: one of the words between the dashes is Test or Tests. A package such as `Counter-Testing` can hold tools for the tests of a user."
 
-	^ ('-' split: aPackageName) anySatisfy: [ :each | each beginsWith: 'Test' ]
+	^ ('-' split: aPackageName) includesAny: #( 'Test' 'Tests' )
 ]
 
 { #category : 'accessing' }

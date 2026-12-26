@@ -78,6 +78,13 @@ BrkMethod >> deprecation [
 ]
 
 { #category : 'testing' }
+BrkMethod >> hasCode [
+	"Not only a message that asks a subclass to write me, and not a refusal."
+
+	^ (self isAbstract or: [ self refuses ]) not
+]
+
+{ #category : 'testing' }
 BrkMethod >> isAbstract [
 
 	^ (source includesSubstring: 'subclassResponsibility') and: [ self sends includes: #subclassResponsibility ]
@@ -170,6 +177,13 @@ BrkMethod >> name [
 			  selector }
 ]
 
+{ #category : 'copying' }
+BrkMethod >> named: aSelector in: aClass [
+	"Me as aClass has me from a trait, there perhaps with another name."
+
+	^ self copy setClass: aClass selector: aSelector
+]
+
 { #category : 'accessing' }
 BrkMethod >> packageName [
 
@@ -240,6 +254,14 @@ BrkMethod >> selector [
 BrkMethod >> sends [
 
 	^ self messages collect: [ :each | each selector asSymbol ] as: Set
+]
+
+{ #category : 'initialization' }
+BrkMethod >> setClass: aClass selector: aSelector [
+
+	className := aClass name.
+	packageName := aClass packageName.
+	selector := aSelector
 ]
 
 { #category : 'initialization' }

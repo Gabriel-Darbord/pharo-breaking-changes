@@ -17,10 +17,11 @@ Class {
 		'classSlots',
 		'classVariables',
 		'pools',
-		'traits',
 		'comment',
 		'methods',
-		'classMethods'
+		'classMethods',
+		'composition',
+		'classComposition'
 	],
 	#category : 'BreakingChanges-Model',
 	#package : 'BreakingChanges',
@@ -34,6 +35,15 @@ BrkClass >> addMethod: aMethod [
 ]
 
 { #category : 'accessing' }
+BrkClass >> allClassSlots [
+	"The variables of the class itself, which its class side methods see."
+
+	^ self withSuperclasses
+		  flatCollect: [ :each | each classSlots , (each allTraits flatCollect: [ :trait | trait classSlots ]) ]
+		  as: Set
+]
+
+{ #category : 'accessing' }
 BrkClass >> allClassVariables [
 
 	^ self withSuperclasses flatCollect: [ :each | each classVariables ] as: Set
@@ -43,6 +53,15 @@ BrkClass >> allClassVariables [
 BrkClass >> allPools [
 
 	^ self withSuperclasses flatCollect: [ :each | each pools ] as: Set
+]
+
+{ #category : 'accessing' }
+BrkClass >> allSelectorsOnClassSide: aBoolean [
+	"Those of my own methods and those that my traits give me. My superclasses are not asked."
+
+	^ (self methodsOnClassSide: aBoolean) keys asSet
+		  addAll: (self traitSelectorsOnClassSide: aBoolean);
+		  yourself
 ]
 
 { #category : 'accessing' }
@@ -70,7 +89,7 @@ BrkClass >> allTraits [
 
 	| found |
 	found := OrderedCollection new.
-	traits do: [ :each |
+	self traits do: [ :each |
 			(version definedClassNamed: each) ifNotNil: [ :trait |
 					found
 						add: trait;
@@ -96,6 +115,14 @@ BrkClass >> comment [
 	^ comment
 ]
 
+{ #category : 'accessing' }
+BrkClass >> compositionOnClassSide: aBoolean [
+
+	^ aBoolean
+		  ifTrue: [ classComposition ]
+		  ifFalse: [ composition ]
+]
+
 { #category : 'testing' }
 BrkClass >> inheritsFrom: aClassName [
 
@@ -112,7 +139,8 @@ BrkClass >> initialize [
 	classSlots := #(  ).
 	classVariables := #(  ).
 	pools := #(  ).
-	traits := #(  ).
+	composition := BrkTraitComposition new.
+	classComposition := composition.
 	comment := ''.
 	methods := Dictionary new.
 	classMethods := Dictionary new
@@ -154,8 +182,15 @@ BrkClass >> lookup: aSelector classSide: aBoolean [
 
 	self withSuperclasses do: [ :each |
 			(each localMethod: aSelector classSide: aBoolean) ifNotNil: [ :method | ^ method ].
-			each allTraits do: [ :trait | (trait localMethod: aSelector classSide: aBoolean) ifNotNil: [ :method | ^ method ] ] ].
+			(each traitMethod: aSelector classSide: aBoolean) ifNotNil: [ :method | ^ method ] ].
 	^ nil
+]
+
+{ #category : 'lookup' }
+BrkClass >> methodOf: aTraitUse named: aSelector classSide: aBoolean [
+
+	^ (aTraitUse originalOf: aSelector) ifNotNil: [ :original |
+		  (version definedClassNamed: aTraitUse traitName) ifNotNil: [ :trait | trait lookup: original classSide: aBoolean ] ]
 ]
 
 { #category : 'accessing' }
@@ -212,8 +247,17 @@ BrkClass >> readDefinition: aClassDefinition in: aPackageName [
 	classSlots := self variableNamesIn: aClassDefinition classInstVarNames.
 	classVariables := self variableNamesIn: aClassDefinition classVarNames.
 	pools := aClassDefinition poolDictionaries collect: [ :each | each asSymbol ].
-	traits := self traitNamesIn: aClassDefinition traitCompositionString.
+	self readTraitsOf: aClassDefinition.
 	comment := aClassDefinition comment asString
+]
+
+{ #category : 'initialization' }
+BrkClass >> readTraitsOf: aClassDefinition [
+	"A file need not say what the class side gets: it is the class side of each trait."
+
+	composition := BrkTraitComposition from: aClassDefinition traitCompositionString.
+	classComposition := BrkTraitComposition from: aClassDefinition classTraitCompositionString.
+	classComposition isEmpty ifTrue: [ classComposition := BrkTraitComposition of: composition traitNames ]
 ]
 
 { #category : 'initialization' }
@@ -242,23 +286,30 @@ BrkClass >> superclassName [
 	^ superclassName
 ]
 
-{ #category : 'private' }
-BrkClass >> traitNamesIn: aString [
-	"A composition also has selectors, in `TOne - {#foo}` and `TOne @ {#a->#b}`. They begin with a hash."
+{ #category : 'lookup' }
+BrkClass >> traitMethod: aSelector classSide: aBoolean [
+	"The method that I get from one of my traits, or nil."
 
-	| tokens |
-	aString isEmptyOrNil ifTrue: [ ^ #(  ) ].
-	tokens := aString substrings: ' +-@(){}.' , String cr , String tab.
-	^ tokens
-		  select: [ :each |
-		  each first isUppercase and: [ each allSatisfy: [ :character | character isAlphaNumeric or: [ character = $_ ] ] ] ]
-		  thenCollect: [ :each | each asSymbol ]
+	(self compositionOnClassSide: aBoolean) uses do: [ :each |
+		(self methodOf: each named: aSelector classSide: aBoolean) ifNotNil: [ :method | ^ method ] ].
+	^ nil
+]
+
+{ #category : 'accessing' }
+BrkClass >> traitSelectorsOnClassSide: aBoolean [
+
+	| selectors |
+	selectors := Set new.
+	(self compositionOnClassSide: aBoolean) uses do: [ :each |
+			selectors addAll: each aliasNames.
+			(version definedClassNamed: each traitName) ifNotNil: [ :trait | selectors addAll: (trait allSelectorsOnClassSide: aBoolean) ] ].
+	^ selectors select: [ :each | (self traitMethod: each classSide: aBoolean) isNotNil ]
 ]
 
 { #category : 'accessing' }
 BrkClass >> traits [
 
-	^ traits
+	^ composition traitNames
 ]
 
 { #category : 'private' }

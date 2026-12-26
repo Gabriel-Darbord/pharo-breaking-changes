@@ -121,6 +121,28 @@ BrkComparisonTest >> testClassRenamed [
 ]
 
 { #category : 'tests - variables' }
+BrkComparisonTest >> testClassSlotMovedUpIsNoBreak [
+
+	old
+		class: #Base;
+		class: #Counter superclass: #Base with: [ :definition | definition classInstVarNames: #( current ) ].
+	new
+		class: #Base superclass: #Object with: [ :definition | definition classInstVarNames: #( current ) ];
+		class: #Counter superclass: #Base.
+	self assertEmpty: self breaks
+]
+
+{ #category : 'tests - variables' }
+BrkComparisonTest >> testClassSlotRemoved [
+
+	| break |
+	old class: #Counter superclass: #Object with: [ :definition | definition classInstVarNames: #( current ) ].
+	new class: #Counter.
+	break := self assertOneBreak: '`Counter class` no longer has the slot `current`'.
+	self assert: break kind equals: 'class-slot-removed'
+]
+
+{ #category : 'tests - variables' }
 BrkComparisonTest >> testClassVariableRemoved [
 
 	old class: #Counter superclass: #Object with: [ :definition | definition classVarNames: #( Current ) ].
@@ -244,12 +266,50 @@ BrkComparisonTest >> testMethodRemoved [
 	self assertOneBreak: '`Counter>>#reset` is gone'
 ]
 
+{ #category : 'tests - methods' }
+BrkComparisonTest >> testMethodRemovedAboveAnAbstractOneIsAsked [
+	"Pharo can still have a method of this name that only asks for one. So one question is not enough."
+
+	| break |
+	self onBoth: [ :builder | builder class: #CounterBag superclass: #Collection ].
+	old method: 'do: aBlock aBlock value: 1' in: #CounterBag.
+	break := self assertOneBreak: '`CounterBag>>#do:` is gone'.
+	self assert: break questions size equals: 2.
+	self assert: (break acceptsMessage: 'SubclassResponsibility: CounterBag had the subclass responsibility to implement #do:').
+	self deny: (break acceptsMessage: 'SubclassResponsibility: CounterBag had the subclass responsibility to implement #add:').
+	self deny: (break acceptsMessage: 'SubclassResponsibility: ClockBag had the subclass responsibility to implement #do:').
+	self assert: (break explains: (BrkTestResult from: {
+					  ('test' -> 'CounterBagTest>>#testDo').
+					  ('outcome' -> 'error').
+					  ('exception' -> 'SubclassResponsibility').
+					  ('message' -> 'CounterBag had the subclass responsibility to implement #do:') } asDictionary))
+]
+
 { #category : 'tests - variables' }
 BrkComparisonTest >> testPoolRemoved [
 
 	old class: #Counter superclass: #Object with: [ :definition | definition poolDictionaryNames: #( ChronologyConstants ) ].
 	new class: #Counter.
 	self assertOneBreak: '`Counter` no longer has the pool `ChronologyConstants`'
+]
+
+{ #category : 'tests - methods' }
+BrkComparisonTest >> testQuestionsAboutARemovedMethodRun [
+	"The versions here have the names of classes of Pharo, so that the questions can run. A Bag answers isEmpty, and a Collection only asks for do:."
+
+	| questions |
+	self onBoth: [ :builder |
+			builder
+				class: #Bag;
+				class: #Collection ].
+	old
+		method: 'isEmpty ^ true' in: #Bag;
+		method: 'do: aBlock aBlock value: 1' in: #Collection.
+	questions := self breaks collect: [ :each | each questions collect: [ :question | question code ] ] as: Array.
+	self assert: (questions collect: [ :each | each size ]) equals: #( 2 2 ).
+	questions first do: [ :each | self class compiler evaluate: each ].
+	self class compiler evaluate: questions second first.
+	self should: [ self class compiler evaluate: questions second last ] raise: AssertionFailure
 ]
 
 { #category : 'tests - replacements' }
@@ -350,6 +410,18 @@ BrkComparisonTest >> testTestClassRemovedIsNoBreak [
 	self assertEmpty: self breaks
 ]
 
+{ #category : 'tests - methods' }
+BrkComparisonTest >> testTestToolsAreCompared [
+	"A user can call them, although the name of the package speaks of tests."
+
+	self onBoth: [ :builder |
+			builder
+				package: 'Counter-Testing';
+				class: #CounterProbe ].
+	old method: 'verify ^ true' in: #CounterProbe.
+	self assertOneBreak: '`CounterProbe>>#verify` is gone'
+]
+
 { #category : 'tests - classes' }
 BrkComparisonTest >> testTraitLost [
 
@@ -362,10 +434,96 @@ BrkComparisonTest >> testTraitLost [
 	self assertOneBreak: '`Counter` no longer inherits from `TCount`, and loses 1 of its methods'
 ]
 
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitLostWithoutAMethodThatWasLeftOut [
+
+	| break |
+	self usersOfTrait: 'TCount - {#count}' andNow: nil.
+	break := self assertOneBreak: '`Counter` no longer inherits from `TCount`, and loses 1 of its methods'.
+	self assert: (break lostMethods collect: [ :each | each selector ] as: Array) equals: #( reset )
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitMethodLeftOut [
+
+	self usersOfTrait: 'TCount' andNow: 'TCount - {#count}'.
+	self assertOneBreak: '`Counter>>#count` is gone'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitMethodLeftOutAndWrittenIsNoBreak [
+
+	self usersOfTrait: 'TCount' andNow: 'TCount - {#count}'.
+	new method: 'count ^ 8' in: #Counter.
+	self assertEmpty: self breaks
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitMethodLeftOutForAnAbstractOne [
+
+	self usersOfTrait: 'TCount' andNow: 'TCount - {#count}'.
+	new method: 'count ^ self subclassResponsibility' in: #Counter.
+	self assertOneBreak: 'Each subclass must now write the method `Counter>>#count`, which had code'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitMethodLosesItsSecondName [
+
+	self usersOfTrait: 'TCount @ {#size->#count}' andNow: 'TCount'.
+	self assertOneBreak: '`Counter>>#size` is gone'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitMethodNeverThereIsNoBreak [
+
+	self usersOfTrait: 'TCount - {#count}' andNow: 'TCount - #count'.
+	self assertEmpty: self breaks
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitMethodOfClassSideLeftOut [
+
+	| composition |
+	composition := [ :aString |
+		               [ :definition |
+			               definition
+				               traitComposition: 'TCount';
+				               classTraitComposition: aString ] ].
+	self onBoth: [ :builder |
+			builder
+				trait: #TCount;
+				classMethod: 'zero ^ 0' in: #TCount ].
+	old class: #Counter superclass: #Object with: (composition value: 'TCount classTrait').
+	new class: #Counter superclass: #Object with: (composition value: 'TCount classTrait - {#zero}').
+	self assertOneBreak: '`Counter class>>#zero` is gone'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitMethodRemovedIsSaidOnce [
+	"The trait lost it, so the class is not named again."
+
+	self usersOfTrait: 'TCount @ {#size->#count}' andNow: 'TCount'.
+	old method: 'step ^ 1' in: #TCount.
+	self assert: (self breaks collect: [ :each | each subject ] as: Set) equals: #( 'TCount>>#step' 'Counter>>#size' ) asSet
+]
+
 { #category : 'tests - classes' }
 BrkComparisonTest >> testTraitTurnedIntoClass [
 
 	old trait: #TCount.
 	new class: #TCount.
 	self assertOneBreak: 'The trait `TCount` is now a class'
+]
+
+{ #category : 'private' }
+BrkComparisonTest >> usersOfTrait: aComposition andNow: anotherComposition [
+	"A trait that both versions have, and a class that uses it in two ways."
+
+	self onBoth: [ :builder |
+			builder
+				trait: #TCount;
+				method: 'count ^ 3 + 4' in: #TCount;
+				method: 'reset ^ 0' in: #TCount ].
+	old class: #Counter superclass: #Object traits: aComposition.
+	new class: #Counter superclass: #Object traits: anotherComposition
 ]

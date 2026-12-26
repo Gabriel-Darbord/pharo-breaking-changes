@@ -19,11 +19,15 @@ The first one that says something decides.
    - when only a tool of Pharo calls it: a page of the inspector, an entry of the
      world menu, a setting of the system;
    - when its name begins with `initialize`. An object calls it on itself.
-5. A slot, a class variable or a pool is internal, unless a subclass in the
-   project uses it. A user can see it only from a subclass or an extension method.
+5. A slot of an object or of the class side, a class variable or a pool is internal,
+   unless a subclass in the project uses it. A user can see it only from a subclass or an
+   extension method.
 6. All the rest is public.
 
-Test classes and manifests are not compared: nobody outside uses them.
+Test classes and manifests are not compared: nobody outside uses them. The same is true
+for all classes of a package that has the word `Test` or `Tests` in its name, such as
+`Counter-Tests`. A package such as `Counter-Testing` is compared: it can hold tools for
+the tests of your users.
 
 **Another project** that yours loads is public too, because its users get it with
 your project. It is internal when the baseline says that only test packages need it. A project
