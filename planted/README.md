@@ -20,9 +20,11 @@ This compares each pair, and the breaks must be exactly those of the file
 | A class gets another name | `PltBox` is now `PltCrate`. | `PltBag` is now `PltSack`, and the old name still works. |
 | A trait becomes a class | `PltColored` | `PltSized` stays a trait, and gets one more method. |
 | A class loses a trait | `PltLabel` loses `PltNamed`. | `PltTicket` gets it from its superclass. |
+| A class leaves out a method of its trait | `PltBadge` leaves out `subtitle`, and no longer gives the second name `heading` to `title`. | `PltPoster` does the same, and writes both methods itself. |
 | A class loses its superclass | `PltQueue` is no longer an `OrderedCollection`. | `PltStack` has a new class in between. |
 | A method is gone | `PltCounter>>#reset` | `PltCounter>>#increase` moves up to the superclass. |
 | A method that Pharo also has is gone | | `PltCounter>>#printOn:`. Each object still has one. |
+| A method is gone, and Pharo only asks for one | `PltHeap>>#do:` | `PltHeap>>#isEmpty`. Each collection still has one. |
 | A method gets another name | `addOne` is now `increaseByOne`. | `clear` is deprecated, and says that `beZero` replaces it. |
 | A method of the class side is gone | `PltCounter class>>#startingAt:` | `PltCounter class>>#zero` moves up. |
 | An extension method is gone | `Integer>>#asPltCounter` | `Integer>>#pltDouble` goes to another package. |
@@ -30,6 +32,7 @@ This compares each pair, and the breaks must be exactly those of the file
 | Each subclass must write a method | `PltShape>>#corners` had code. `#perimeter` is new, and is a possible break. | `PltShape>>#title` had no code, and now has some. `#isRound` is new and has code. |
 | A new message to an object of the user | `PltPost>>#send:to:` now sends `open`. | `PltPost>>#sendAll:to:` now sends `close`, which such an object already knows. |
 | A slot is gone | `owner` of `PltAccount` | `balance` moves up. No subclass uses `secret`, so it is internal. |
+| A slot of the class side is gone | `registry` of `PltAccount class` | `lastNumber` moves up. |
 | A class variable is gone | `Bank` of `PltAccount` | `Currency` moves up. |
 | A pool is gone | `PltLimits` of `PltAccount` | `PltRates` moves up. |
 | Another exception | `PltDoor>>#open` | `PltDoor>>#close` signals a subclass of the old exception. |

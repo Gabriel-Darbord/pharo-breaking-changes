@@ -17,6 +17,10 @@ Class {
 		'PltLimits',
 		'PltRates'
 	],
+	#classInstVars : [
+		'registry',
+		'lastNumber'
+	],
 	#category : 'Planted-Core',
 	#package : 'Planted-Core'
 }

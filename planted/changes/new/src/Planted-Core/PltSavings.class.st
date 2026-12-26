@@ -9,6 +9,12 @@ Class {
 }
 
 { #category : 'accessing' }
+PltSavings class >> describe [
+
+	^ { lastNumber }
+]
+
+{ #category : 'accessing' }
 PltSavings >> bestRate [
 
 	^ HighestRate

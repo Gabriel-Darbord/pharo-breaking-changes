@@ -13,6 +13,9 @@ Class {
 	#pools : [
 		'PltRates'
 	],
+	#classInstVars : [
+		'lastNumber'
+	],
 	#category : 'Planted-Core',
 	#package : 'Planted-Core'
 }
