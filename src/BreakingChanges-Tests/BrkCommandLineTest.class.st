@@ -73,6 +73,21 @@ BrkCommandLineTest >> testRefusesWrongArguments [
 ]
 
 { #category : 'tests' }
+BrkCommandLineTest >> testSameNumberWrittenInAnotherWayIsNotHonest [
+
+	| check |
+	check := self brokenCheck.
+	#( '1.4.1' 'V1.4.1' 'v1.4.1' 'v1.4.1.0' 'v1.4.1-beta' ) do: [ :each |
+			self
+				assert: (self statusOf: check with: {
+							 'v1.4.1'.
+							 '--next'.
+							 each })
+				equals: 1 ].
+	self assert: (self statusOf: check with: #( '1.9.0' '--next' 'v2.0.0-beta' )) equals: 0
+]
+
+{ #category : 'tests' }
 BrkCommandLineTest >> testStatus [
 
 	| check |

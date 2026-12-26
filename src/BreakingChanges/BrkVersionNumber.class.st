@@ -11,7 +11,9 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'prefix',
-		'numbers'
+		'numbers',
+		'suffix',
+		'revision'
 	],
 	#category : 'BreakingChanges-Answer',
 	#package : 'BreakingChanges',
@@ -20,9 +22,9 @@ Class {
 
 { #category : 'instance creation' }
 BrkVersionNumber class >> from: aString [
-	"Nil when the text is not a version number. What follows the numbers, as in `v2.0.0-beta`, is not used."
+	"Nil when the text is not a version number. A fourth number, and what follows the numbers as in `v2.0.0-beta`, only say which of two versions comes first."
 
-	| digits prefix parts |
+	| digits prefix parts numbers |
 	digits := aString findFirst: [ :each | each isDigit ].
 	digits = 0 ifTrue: [ ^ nil ].
 	prefix := aString first: digits - 1.
@@ -30,7 +32,10 @@ BrkVersionNumber class >> from: aString [
 	parts := '.' split: ((aString allButFirst: digits - 1) copyUpTo: $-).
 	(parts size between: 1 and: 4) ifFalse: [ ^ nil ].
 	(parts allSatisfy: [ :each | each isNotEmpty and: [ each allSatisfy: [ :character | character isDigit ] ] ]) ifFalse: [ ^ nil ].
-	^ self prefix: prefix numbers: ((parts collect: [ :each | each asInteger ]) , #( 0 0 ) first: 3)
+	numbers := (parts collect: [ :each | each asInteger ]) , #( 0 0 0 ).
+	^ (self prefix: prefix numbers: (numbers first: 3))
+		  setRevision: numbers fourth suffix: (aString copyAfter: $-);
+		  yourself
 ]
 
 { #category : 'accessing' }
@@ -46,18 +51,34 @@ BrkVersionNumber class >> prefix: aString numbers: aCollection [
 	^ self new setPrefix: aString numbers: aCollection
 ]
 
+{ #category : 'accessing' }
+BrkVersionNumber >> allNumbers [
+
+	^ numbers copyWith: revision
+]
+
 { #category : 'converting' }
 BrkVersionNumber >> asString [
 
 	^ prefix , ('.' join: (numbers collect: [ :each | each asString ]))
 ]
 
-{ #category : 'testing' }
-BrkVersionNumber >> isBefore: aVersionNumber [
+{ #category : 'private' }
+BrkVersionNumber >> compare: aCollection with: anotherCollection [
+	"Whether the first difference is in favour of the first collection, or nil when one is the start of the other."
 
-	1 to: 3 do: [ :each |
-		(numbers at: each) = (aVersionNumber numbers at: each) ifFalse: [ ^ (numbers at: each) < (aVersionNumber numbers at: each) ] ].
-	^ false
+	1 to: (aCollection size min: anotherCollection size) do: [ :index |
+		(aCollection at: index) = (anotherCollection at: index) ifFalse: [ ^ (aCollection at: index) > (anotherCollection at: index) ] ].
+	^ nil
+]
+
+{ #category : 'testing' }
+BrkVersionNumber >> isAfter: aVersionNumber [
+	"The order of Semantic Versioning. The prefix does not count: `1.4.0` and `v1.4.0` are the same version."
+
+	^ (self compare: self allNumbers with: aVersionNumber allNumbers)
+		  ifNil: [ self isSuffixAfter: aVersionNumber suffix ]
+		  ifNotNil: [ :isAfter | isAfter ]
 ]
 
 { #category : 'testing' }
@@ -66,9 +87,19 @@ BrkVersionNumber >> isBeforeOne [
 	^ numbers first = 0
 ]
 
+{ #category : 'private' }
+BrkVersionNumber >> isSuffixAfter: aString [
+	"`v2.0.0` comes after `v2.0.0-beta`, and `v2.0.0-beta.10` after `v2.0.0-beta.9`."
+
+	suffix = aString ifTrue: [ ^ false ].
+	suffix ifEmpty: [ ^ true ].
+	aString ifEmpty: [ ^ false ].
+	^ (self compare: (self sortKeysOf: suffix) with: (self sortKeysOf: aString)) ifNil: [ suffix size > aString size ]
+]
+
 { #category : 'accessing' }
 BrkVersionNumber >> levelTo: aVersionNumber [
-	"What the step to a later version promises to a user. It has no meaning for an earlier one: see `isBefore:`."
+	"What the step to a later version promises to a user. It has no meaning for an earlier one: see `isAfter:`."
 
 	| changed |
 	changed := (1 to: 3) detect: [ :each | (numbers at: each) ~= (aVersionNumber numbers at: each) ] ifNone: [ 3 ].
@@ -121,5 +152,29 @@ BrkVersionNumber >> printOn: aStream [
 BrkVersionNumber >> setPrefix: aString numbers: aCollection [
 
 	prefix := aString.
-	numbers := aCollection asArray
+	numbers := aCollection asArray.
+	self setRevision: 0 suffix: ''
+]
+
+{ #category : 'initialization' }
+BrkVersionNumber >> setRevision: anInteger suffix: aString [
+
+	revision := anInteger.
+	suffix := aString
+]
+
+{ #category : 'private' }
+BrkVersionNumber >> sortKeysOf: aString [
+	"The parts between the points, as texts in the right order: numbers by their value, and before words."
+
+	^ ('.' split: aString) collect: [ :each |
+			  (each isNotEmpty and: [ each allSatisfy: [ :character | character isDigit ] ])
+				  ifTrue: [ '0' , (each padLeftTo: 20 with: $0) ]
+				  ifFalse: [ '1' , each ] ]
+]
+
+{ #category : 'accessing' }
+BrkVersionNumber >> suffix [
+
+	^ suffix
 ]

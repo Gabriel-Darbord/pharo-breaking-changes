@@ -89,13 +89,13 @@ BrkCommandLine >> initialize [
 
 { #category : 'answer' }
 BrkCommandLine >> isGoingBack [
-	"Whether the version to publish does not come after the old one. Then its number promises nothing. Two names can have the same three numbers, such as v2.0.0-beta and v2.0.0, and those are not compared."
+	"Whether the version to publish does not come after the old one. Then its number promises nothing."
 
 	| old next |
 	(options includesKey: 'allow') ifTrue: [ ^ false ].
 	next := self numberIn: self nextName.
 	old := self numberIn: self oldVersion.
-	^ old isNotNil and: [ next isNotNil and: [ (next isBefore: old) or: [ self nextName = self oldVersion ] ] ]
+	^ old isNotNil and: [ next isNotNil and: [ (next isAfter: old) not ] ]
 ]
 
 { #category : 'accessing' }

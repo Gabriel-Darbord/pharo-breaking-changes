@@ -70,7 +70,9 @@ prove when the tests are there.
 | 2 | The comparison could not be done. |
 
 The number comes from `--next`, or from the name of the new version when it is a
-number. Without a number and without `--allow`, the status is 1 when a break of
+number. Versions come in the order of Semantic Versioning, and a `v` at the start does
+not count: `1.4.0` does not come after `v1.4.0`, and `v2.0.0` comes after `v2.0.0-beta`.
+Without a number and without `--allow`, the status is 1 when a break of
 something public is certain.
 
 Possible breaks and changes of behaviour do not change the status. A person must
