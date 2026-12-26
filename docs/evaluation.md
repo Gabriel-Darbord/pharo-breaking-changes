@@ -119,10 +119,10 @@ the number.
 
 ### They agree, for a reason worth telling
 
-Willow 16 and RenoirSt 9 lost little or nothing of their own code. It is the same for
-Boardwalk 8. Their authors chose a major number because the project now loads Seaside 3.6. The tool says major for the same
-reason: public classes and methods of Seaside are gone for the users of these
-projects too.
+Willow 16, RenoirSt 9 and Boardwalk 8 lost little or nothing of their own code. Their
+authors chose a major number because the project now loads Seaside 3.6. The tool says
+major for the same reason: public classes and methods of Seaside are gone for the
+users of these projects too.
 
 ## The noise
 
