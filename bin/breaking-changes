@@ -42,7 +42,7 @@ breaking-changes install --vm <pharo> --image <file.image>
 breaking-changes compare [<old> [<new>]] [options]
     Say what <new> breaks for the users of <old>. A version is a tag, a commit or
     a folder. Without <new>: the files of the project as they are. Without <old>:
-    the last tag before this commit.
+    the last tag before these files.
 
     --project <folder>      the project, when it is not the current folder
     --next <number>         fail when this version number promises too much

@@ -87,6 +87,17 @@ BrkCommandLine >> initialize [
 	output := Stdio stdout
 ]
 
+{ #category : 'answer' }
+BrkCommandLine >> isGoingBack [
+	"Whether the version to publish does not come after the old one. Then its number promises nothing. Two names can have the same three numbers, such as v2.0.0-beta and v2.0.0, and those are not compared."
+
+	| old next |
+	(options includesKey: 'allow') ifTrue: [ ^ false ].
+	next := self numberIn: self nextName.
+	old := self numberIn: self oldVersion.
+	^ old isNotNil and: [ next isNotNil and: [ (next isBefore: old) or: [ self nextName = self oldVersion ] ] ]
+]
+
 { #category : 'accessing' }
 BrkCommandLine >> local [
 	"The folder where the script installs the images."
@@ -101,14 +112,26 @@ BrkCommandLine >> newVersion [
 	^ arguments size > 1 ifTrue: [ arguments second ]
 ]
 
+{ #category : 'answer' }
+BrkCommandLine >> nextName [
+	"What the caller calls the version to publish, or nil. The name of the new version often is its number."
+
+	^ options at: 'next' ifAbsent: [ self newVersion ]
+]
+
+{ #category : 'private' }
+BrkCommandLine >> numberIn: aName [
+
+	^ aName ifNotNil: [ BrkVersionNumber from: aName ]
+]
+
 { #category : 'accessing' }
 BrkCommandLine >> oldVersion [
 	"The last tag, when the caller names no version."
 
 	^ arguments
 		  ifNotEmpty: [ arguments first ]
-		  ifEmpty: [
-		  (self project tagBefore: 'HEAD') ifNil: [ BrkError signal: 'There is no tag before this commit. Name the old version' ] ]
+		  ifEmpty: [ self project lastTag ifNil: [ BrkError signal: 'There is no tag before this commit. Name the old version' ] ]
 ]
 
 { #category : 'accessing' }
@@ -152,13 +175,12 @@ BrkCommandLine >> project [
 
 { #category : 'answer' }
 BrkCommandLine >> promisedLevel [
-	"What the caller wants to publish, or nil when nobody said it. The name of the new version often is its number."
+	"What the caller wants to publish, or nil when nobody said it."
 
 	| old next |
 	options at: 'allow' ifPresent: [ :level | ^ level asSymbol ].
-	next := options at: 'next' ifAbsent: [ self newVersion ].
-	next := next ifNotNil: [ BrkVersionNumber from: next ].
-	old := BrkVersionNumber from: self oldVersion.
+	next := self numberIn: self nextName.
+	old := self numberIn: self oldVersion.
 	^ (old isNil or: [ next isNil ]) ifFalse: [ old levelTo: next ]
 ]
 
@@ -229,6 +251,11 @@ BrkCommandLine >> say: aString [
 BrkCommandLine >> statusOf: aCheck [
 
 	aCheck advice level ifNil: [ ^ 2 ].
+	self isGoingBack ifTrue: [
+			self say: ('{1} is no honest number: it does not come after {2}.' format: {
+						 self nextName.
+						 self oldVersion }).
+			^ 1 ].
 	self promisedLevel ifNil: [ ^ aCheck certainBreaks ifEmpty: [ 0 ] ifNotEmpty: [ 1 ] ].
 	(aCheck advice allows: self promisedLevel) ifTrue: [ ^ 0 ].
 	self say: ('A {1} version promises too much.' format: { self promisedLevel }).

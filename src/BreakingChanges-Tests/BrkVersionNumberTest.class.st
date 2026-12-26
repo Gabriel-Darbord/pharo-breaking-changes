@@ -9,6 +9,15 @@ Class {
 }
 
 { #category : 'tests' }
+BrkVersionNumberTest >> testIsBefore [
+
+	| number |
+	number := BrkVersionNumber from: 'v1.4.2'.
+	#( 'v1.4.3' 'v1.10.0' 'v2.0.0' ) do: [ :each | self assert: (number isBefore: (BrkVersionNumber from: each)) ].
+	#( 'v1.4.2' 'v1.4.1' 'v0.9.0' ) do: [ :each | self deny: (number isBefore: (BrkVersionNumber from: each)) ]
+]
+
+{ #category : 'tests' }
 BrkVersionNumberTest >> testLevelTo [
 
 	| old |

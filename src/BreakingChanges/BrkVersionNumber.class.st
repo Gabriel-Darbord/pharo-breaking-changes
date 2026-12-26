@@ -53,6 +53,14 @@ BrkVersionNumber >> asString [
 ]
 
 { #category : 'testing' }
+BrkVersionNumber >> isBefore: aVersionNumber [
+
+	1 to: 3 do: [ :each |
+		(numbers at: each) = (aVersionNumber numbers at: each) ifFalse: [ ^ (numbers at: each) < (aVersionNumber numbers at: each) ] ].
+	^ false
+]
+
+{ #category : 'testing' }
 BrkVersionNumber >> isBeforeOne [
 
 	^ numbers first = 0
@@ -60,7 +68,7 @@ BrkVersionNumber >> isBeforeOne [
 
 { #category : 'accessing' }
 BrkVersionNumber >> levelTo: aVersionNumber [
-	"What the step to a later version promises to a user."
+	"What the step to a later version promises to a user. It has no meaning for an earlier one: see `isBefore:`."
 
 	| changed |
 	changed := (1 to: 3) detect: [ :each | (numbers at: each) ~= (aVersionNumber numbers at: each) ] ifNone: [ 3 ].

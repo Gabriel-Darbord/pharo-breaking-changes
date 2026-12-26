@@ -35,6 +35,18 @@ BrkCommandLineTest >> statusOf: aCheck with: arguments [
 ]
 
 { #category : 'tests' }
+BrkCommandLineTest >> testNumberThatGoesBackIsNotHonest [
+
+	| check |
+	check := self brokenCheck.
+	self assert: (self statusOf: check with: #( 'v1.4.0' '--next' 'v0.9.0' )) equals: 1.
+	self assert: (self statusOf: check with: #( 'v1.4.0' '--next' 'v1.4.0' )) equals: 1.
+	self assert: (self statusOf: check with: #( 'v1.4.0' 'v0.9.0' )) equals: 1.
+	self assert: (self statusOf: check with: #( 'v1.4.0' '--next' 'v2.0.0' )) equals: 0.
+	self assert: (self statusOf: check with: #( 'v1.4.0' 'v0.9.0' '--allow' 'major' )) equals: 0
+]
+
+{ #category : 'tests' }
 BrkCommandLineTest >> testPromisedLevel [
 
 	self assert: (self levelFor: #( 'v1.0.0' 'v1.0.1' )) equals: #patch.

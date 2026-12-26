@@ -87,6 +87,21 @@ BrkGitProjectTest >> testFolderWithoutGit [
 ]
 
 { #category : 'tests' }
+BrkGitProjectTest >> testLastTag [
+	"The commit has the tag v3.0.0. Changed packages come after it. Other files say nothing."
+
+	| project |
+	(folder / 'src' / 'Counter') ensureCreateDirectory.
+	self commit: 'Package { #name : ''Counter'' }' to: 'src/Counter/package.st' tag: 'v3.0.0'.
+	project := BrkGitProject in: folder.
+	self assert: project lastTag equals: 'v2.0.0'.
+	self write: 'new' to: 'notes.txt'.
+	self assert: project lastTag equals: 'v2.0.0'.
+	self write: 'Class { #name : ''Counter'' }' to: 'src/Counter/Counter.class.st'.
+	self assert: project lastTag equals: 'v3.0.0'
+]
+
+{ #category : 'tests' }
 BrkGitProjectTest >> testTagBefore [
 
 	| project |

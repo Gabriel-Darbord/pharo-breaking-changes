@@ -24,8 +24,9 @@ Do not choose a folder with a very long name. The virtual machine cannot load a
 library whose name, with all its folders, has more than 255 characters. The
 image then *does not start*.
 
-The tool itself runs in the version that you installed last. Each comparison
-runs in **every** version that is installed, unless `--pharo` chooses.
+The tool itself runs in the version that you installed first. To bring it up to date,
+install this version again. Each comparison runs in **every** version that is
+installed, unless `--pharo` chooses.
 
 ## Compare
 
@@ -36,6 +37,11 @@ breaking-changes compare v1.2.0 v1.3.0      # two tags
 breaking-changes compare 4f049a6 main       # two commits
 breaking-changes compare old-folder new-folder
 ```
+
+Without a version, the old one is the last tag. When the commit itself has a tag, it
+depends on your packages. If they changed since the commit, that tag is the old
+version. If not, your files are the tagged version, and the tag before it is the old
+one.
 
 | Option | What it does |
 | --- | --- |
@@ -60,7 +66,7 @@ prove when the tests are there.
 | Status | Meaning |
 | --- | --- |
 | 0 | The version number is honest. |
-| 1 | The version number promises too much. |
+| 1 | The version number promises too much, or does not come after the old one. |
 | 2 | The comparison could not be done. |
 
 The number comes from `--next`, or from the name of the new version when it is a

@@ -30,6 +30,13 @@ BrkVersionReader class >> readFolder: aFileReference packages: packageNames [
 		  readFolder: aFileReference
 ]
 
+{ #category : 'reading' }
+BrkVersionReader class >> sourceFolderIn: aFileReference [
+	"The folder of the packages of a project."
+
+	^ self new sourceFolderIn: aFileReference
+]
+
 { #category : 'private' }
 BrkVersionReader >> candidateFoldersIn: aFileReference [
 	"The folder itself, its folders, and theirs."

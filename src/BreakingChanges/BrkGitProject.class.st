@@ -81,9 +81,33 @@ BrkGitProject >> git: someArguments [
 ]
 
 { #category : 'testing' }
+BrkGitProject >> hasChangedCode [
+	"Whether the packages differ from the commit. Other files say nothing: a build often writes some beside the packages."
+
+	| run |
+	run := self git: {
+			       'status'.
+			       '--porcelain'.
+			       '--untracked-files=all'.
+			       '--'.
+			       (BrkVersionReader sourceFolderIn: folder) fullName }.
+	run succeeded ifFalse: [ BrkError signal: 'Git does not say what changed: ' , run message ].
+	^ run log trimBoth isNotEmpty
+]
+
+{ #category : 'testing' }
 BrkGitProject >> isRepository [
 
 	^ folder exists and: [ (self git: #( 'rev-parse' '--git-dir' )) succeeded ]
+]
+
+{ #category : 'versions' }
+BrkGitProject >> lastTag [
+	"The version that came before the files as they are, or nil. When the commit has a tag, and the code did not change since, the files are that version, and the tag before it counts."
+
+	^ self hasChangedCode
+		  ifTrue: [ self tagAt: 'HEAD' ]
+		  ifFalse: [ self tagBefore: 'HEAD' ]
 ]
 
 { #category : 'initialization' }
@@ -93,8 +117,8 @@ BrkGitProject >> setFolder: aFileReference [
 ]
 
 { #category : 'versions' }
-BrkGitProject >> tagBefore: aName [
-	"The nearest tag among the ancestors of a commit, or nil."
+BrkGitProject >> tagAt: aName [
+	"The tag of a commit, or else the nearest one among its ancestors, or nil."
 
 	| commit run |
 	commit := self commitNamed: aName.
@@ -103,8 +127,15 @@ BrkGitProject >> tagBefore: aName [
 			       'describe'.
 			       '--tags'.
 			       '--abbrev=0'.
-			       (commit , '^') }.
+			       commit }.
 	^ run succeeded ifTrue: [ run log trimBoth ]
+]
+
+{ #category : 'versions' }
+BrkGitProject >> tagBefore: aName [
+	"The nearest tag among the ancestors of a commit, or nil."
+
+	^ self tagAt: aName , '^'
 ]
 
 { #category : 'accessing' }
