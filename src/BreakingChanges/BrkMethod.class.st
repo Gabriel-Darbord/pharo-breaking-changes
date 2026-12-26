@@ -13,7 +13,8 @@ Class {
 		'protocol',
 		'source',
 		'packageName',
-		'ast'
+		'ast',
+		'conflictingTraits'
 	],
 	#category : 'BreakingChanges-Model',
 	#package : 'BreakingChanges',
@@ -68,6 +69,23 @@ BrkMethod >> className [
 	^ className
 ]
 
+{ #category : 'copying' }
+BrkMethod >> conflictIn: aClass between: traitNames [
+	"What Pharo writes in a class when several of its traits have code for me: a method that only signals an error."
+
+	^ self copy
+		  setClass: aClass selector: selector;
+		  setConflictBetween: traitNames;
+		  yourself
+]
+
+{ #category : 'accessing' }
+BrkMethod >> conflictingTraits [
+	"The names of the traits that all have code for me, or an empty array."
+
+	^ conflictingTraits ifNil: [ #(  ) ]
+]
+
 { #category : 'analysis' }
 BrkMethod >> deprecation [
 	"The message that says that nobody should call me any more, or nil."
@@ -79,9 +97,9 @@ BrkMethod >> deprecation [
 
 { #category : 'testing' }
 BrkMethod >> hasCode [
-	"Not only a message that asks a subclass to write me, and not a refusal."
+	"Not only a message that asks a subclass to write me, not a refusal, and not a conflict."
 
-	^ (self isAbstract or: [ self refuses ]) not
+	^ (self isAbstract or: [ self refuses or: [ self isConflict ] ]) not
 ]
 
 { #category : 'testing' }
@@ -94,6 +112,12 @@ BrkMethod >> isAbstract [
 BrkMethod >> isClassSide [
 
 	^ isClassSide
+]
+
+{ #category : 'testing' }
+BrkMethod >> isConflict [
+
+	^ conflictingTraits isNotNil
 ]
 
 { #category : 'testing' }
@@ -128,6 +152,14 @@ BrkMethod >> isHarmlessToCall [
 BrkMethod >> isInitialization [
 
 	^ self selector beginsWith: 'initialize'
+]
+
+{ #category : 'testing' }
+BrkMethod >> isRequired [
+	"I only say that somebody else must write me. Then another trait can, without a conflict."
+
+	^ #( subclassResponsibility explicitRequirement ) anySatisfy: [ :each |
+		  (source includesSubstring: each) and: [ self onlySends: each ] ]
 ]
 
 { #category : 'private' }
@@ -182,6 +214,18 @@ BrkMethod >> named: aSelector in: aClass [
 	"Me as aClass has me from a trait, there perhaps with another name."
 
 	^ self copy setClass: aClass selector: aSelector
+]
+
+{ #category : 'private' }
+BrkMethod >> onlySends: aSelector [
+	"`self subclassResponsibility`, with or without a return."
+
+	| statements node |
+	statements := self ast body statements.
+	statements size = 1 ifFalse: [ ^ false ].
+	node := statements first.
+	node isReturn ifTrue: [ node := node value ].
+	^ node isMessage and: [ node selector = aSelector and: [ self isSelf: node receiver ] ]
 ]
 
 { #category : 'accessing' }
@@ -262,6 +306,23 @@ BrkMethod >> setClass: aClass selector: aSelector [
 	className := aClass name.
 	packageName := aClass packageName.
 	selector := aSelector
+]
+
+{ #category : 'initialization' }
+BrkMethod >> setConflictBetween: traitNames [
+	"With the source that Pharo writes, such as `add: arg1 self traitConflict`."
+
+	| words |
+	conflictingTraits := traitNames.
+	words := selector numArgs = 0
+		         ifTrue: [ { selector } ]
+		         ifFalse: [
+				         selector keywords withIndexCollect: [ :each :index |
+						         '{1} arg{2}' format: {
+								         each.
+								         index } ] ].
+	source := '{1} self traitConflict' format: { (' ' join: words) }.
+	ast := nil
 ]
 
 { #category : 'initialization' }

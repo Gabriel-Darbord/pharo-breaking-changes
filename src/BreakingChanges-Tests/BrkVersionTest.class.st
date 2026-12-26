@@ -41,6 +41,45 @@ BrkVersionTest >> testExtensionDoesNotDefineTheClass [
 ]
 
 { #category : 'tests' }
+BrkVersionTest >> testLookupChoosesBetweenTraitsAsPharoDoes [
+	"nil stands for a conflict."
+
+	| builder |
+	builder := BrkVersionBuilder new.
+	builder
+		trait: #TCount;
+		method: 'count ^ 3' in: #TCount;
+		trait: #TClock;
+		method: 'count ^ 4' in: #TClock;
+		trait: #TNeed;
+		method: 'count ^ self subclassResponsibility' in: #TNeed;
+		trait: #TAsk;
+		method: 'count self explicitRequirement' in: #TAsk;
+		trait: #TRefuse;
+		method: 'count ^ self shouldNotImplement' in: #TRefuse;
+		trait: #TAgain uses: 'TCount';
+		trait: #TBroken uses: 'TCount + TClock'.
+	{
+		('TCount + TClock' -> nil).
+		('TClock + TRefuse' -> nil).
+		('TBroken' -> nil).
+		('TBroken + TCount' -> nil).
+		('TCount + TAgain' -> #TCount).
+		('TCount + (TClock - {#count})' -> #TCount).
+		('(TCount - {#count}) + TClock' -> #TClock).
+		('(TCount + TClock) withPrecedenceOf: TClock' -> #TClock).
+		('(TCount + TNeed) withPrecedenceOf: TNeed' -> #TCount).
+		('TNeed + TCount' -> #TCount).
+		('TAsk + TCount' -> #TCount).
+		('TNeed + TAsk' -> #TNeed) } do: [ :each |
+			| method |
+			builder class: #Counter superclass: #Object traits: each key.
+			method := (builder version classNamed: #Counter) lookup: #count classSide: false.
+			self assert: method isConflict equals: each value isNil.
+			each value ifNotNil: [ :name | self assert: method className equals: name ] ]
+]
+
+{ #category : 'tests' }
 BrkVersionTest >> testLookupGoesUpAndThroughTraits [
 
 	| class |
@@ -70,6 +109,21 @@ BrkVersionTest >> testLookupObeysTheTraitComposition [
 	self assert: (class lookup: #count classSide: false) selector equals: #count.
 	self assert: (class lookup: #reset classSide: false) isNil.
 	self assertCollection: (class traitSelectorsOnClassSide: false) hasSameElements: #( count size )
+]
+
+{ #category : 'tests' }
+BrkVersionTest >> testLookupOfASecondNameIsNoConflict [
+
+	| class |
+	class := (BrkVersionBuilder new
+		          trait: #TCount;
+		          method: 'count ^ 3' in: #TCount;
+		          trait: #TClock;
+		          method: 'time ^ 4' in: #TClock;
+		          class: #Counter superclass: #Object traits: '(TCount @ {#size->#count}) + (TClock @ {#size->#time})';
+		          version) classNamed: #Counter.
+	self assert: (class lookup: #size classSide: false) selector equals: #count.
+	self assertEmpty: (class conflictsOnClassSide: false)
 ]
 
 { #category : 'tests' }

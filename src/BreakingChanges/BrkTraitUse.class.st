@@ -9,7 +9,8 @@ Class {
 	#instVars : [
 		'traitName',
 		'excluded',
-		'aliases'
+		'aliases',
+		'isPreferred'
 	],
 	#category : 'BreakingChanges-Model',
 	#package : 'BreakingChanges',
@@ -28,12 +29,33 @@ BrkTraitUse >> aliasNames [
 	^ aliases keys
 ]
 
+{ #category : 'copying' }
+BrkTraitUse >> asPreferred [
+	"The trait of `withPrecedenceOf:`. Its methods win over those of the other traits."
+
+	^ self copy setPreferred
+]
+
+{ #category : 'testing' }
+BrkTraitUse >> hasAlias: aSelector [
+	"Pharo sees no conflict in a second name: the first trait that has it wins."
+
+	^ aliases includesKey: aSelector
+]
+
 { #category : 'initialization' }
 BrkTraitUse >> initialize [
 
 	super initialize.
 	excluded := #(  ).
-	aliases := Dictionary new
+	aliases := Dictionary new.
+	isPreferred := false
+]
+
+{ #category : 'testing' }
+BrkTraitUse >> isPreferred [
+
+	^ isPreferred
 ]
 
 { #category : 'accessing' }
@@ -64,6 +86,12 @@ BrkTraitUse >> setExcluded: selectors aliases: aDictionary [
 BrkTraitUse >> setName: aSymbol [
 
 	traitName := aSymbol
+]
+
+{ #category : 'initialization' }
+BrkTraitUse >> setPreferred [
+
+	isPreferred := true
 ]
 
 { #category : 'accessing' }

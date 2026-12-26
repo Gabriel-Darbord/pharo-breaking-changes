@@ -27,6 +27,17 @@ BrkComparisonTest >> breaks [
 ]
 
 { #category : 'private' }
+BrkComparisonTest >> conflictWhenUsing: aComposition andNow: anotherComposition [
+	"As `usersOfTrait:andNow:`, with a second trait that has a method of the same name."
+
+	self onBoth: [ :builder |
+			builder
+				trait: #TClock;
+				method: 'reset ^ 12' in: #TClock ].
+	self usersOfTrait: aComposition andNow: anotherComposition
+]
+
+{ #category : 'private' }
 BrkComparisonTest >> onBoth: aBlock [
 
 	aBlock
@@ -420,6 +431,160 @@ BrkComparisonTest >> testTestToolsAreCompared [
 				class: #CounterProbe ].
 	old method: 'verify ^ true' in: #CounterProbe.
 	self assertOneBreak: '`CounterProbe>>#verify` is gone'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflict [
+
+	| break |
+	self conflictWhenUsing: 'TCount' andNow: 'TCount + TClock'.
+	break := self assertOneBreak: '`Counter>>#reset` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'.
+	self assert: break kind equals: 'trait-conflict'.
+	self assert:
+		(break acceptsMessage: 'Error: A class or trait does not properly resolve a conflict between multiple traits it uses.').
+	self deny: (break acceptsMessage: 'Error: The file is not there')
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictBecauseATraitGetsAMethod [
+	"The class did not change."
+
+	self conflictWhenUsing: 'TCount + TClock - {#reset}' andNow: 'TCount + TClock - {#reset}'.
+	self assertEmpty: self breaks.
+	new method: 'count ^ 12' in: #TClock.
+	self assertOneBreak: '`Counter>>#count` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictExplainsAFailedTest [
+
+	| break result |
+	self conflictWhenUsing: 'TCount' andNow: 'TCount + TClock'.
+	break := self breaks first.
+	result := [ :stack |
+		          BrkTestResult from: {
+				          ('test' -> 'CounterTest>>#testReset').
+				          ('outcome' -> 'error').
+				          ('exception' -> 'Error').
+				          ('message' -> 'A class or trait does not properly resolve a conflict between multiple traits it uses.').
+				          ('stack' -> stack) } asDictionary ].
+	self assert: (break explains: (result value: #( 'Counter(Object)>>#traitConflict' 'Counter>>#reset' ))).
+	self deny: (break explains: (result value: #( 'Counter>>#count' ))).
+	self deny: (break explains: (result value: #( 'Clock>>#reset' ))).
+	self deny: (break explains: (result value: #( 'Counter class>>#reset' )))
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictInPlaceOfAWrittenMethod [
+
+	self conflictWhenUsing: 'TCount + TClock' andNow: 'TCount + TClock'.
+	old method: 'reset ^ 5' in: #Counter.
+	self assertOneBreak: '`Counter>>#reset` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictInsideATraitIsSaidOnce [
+	"The class uses the trait in both versions, so it is not named again."
+
+	self onBoth: [ :builder |
+			builder
+				trait: #TCount;
+				method: 'reset ^ 0' in: #TCount;
+				trait: #TClock;
+				method: 'reset ^ 12' in: #TClock ].
+	old trait: #TBoth uses: 'TCount'.
+	new trait: #TBoth uses: 'TCount + TClock'.
+	self onBoth: [ :builder | builder class: #Counter superclass: #Object traits: 'TBoth' ].
+	self assertOneBreak: '`TBoth>>#reset` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictOnTheClassSide [
+
+	self onBoth: [ :builder |
+			builder
+				trait: #TCount;
+				classMethod: 'zero ^ 0' in: #TCount;
+				trait: #TClock;
+				classMethod: 'zero ^ 12' in: #TClock ].
+	old class: #Counter superclass: #Object traits: 'TCount'.
+	new class: #Counter superclass: #Object traits: 'TCount + TClock'.
+	self assertOneBreak: '`Counter class>>#zero` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictResolvedByAMethodIsNoBreak [
+
+	self conflictWhenUsing: 'TCount' andNow: 'TCount + TClock'.
+	new method: 'reset ^ 5' in: #Counter.
+	self assertEmpty: self breaks
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictResolvedIsNoBreak [
+
+	#( 'TCount + (TClock - {#reset})' '(TCount + TClock) withPrecedenceOf: TClock' '(TCount - {#reset}) + TClock' ) do: [ :each |
+			self setUp.
+			self conflictWhenUsing: 'TCount' andNow: each.
+			self assertEmpty: self breaks ]
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictThatCameWithATrait [
+	"The trait had the conflict already, but the class did not use it."
+
+	self onBoth: [ :builder |
+			builder
+				trait: #TCount;
+				method: 'reset ^ 0' in: #TCount;
+				trait: #TClock;
+				method: 'reset ^ 12' in: #TClock;
+				trait: #TBoth uses: 'TCount + TClock' ].
+	old class: #Counter superclass: #Object traits: 'TCount'.
+	new class: #Counter superclass: #Object traits: 'TBoth'.
+	self assertOneBreak: '`Counter>>#reset` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictThereBeforeIsNoBreak [
+
+	self conflictWhenUsing: 'TCount + TClock' andNow: 'TClock + TCount'.
+	self assertEmpty: self breaks
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictWithAMethodOfACollection [
+	"Each collection has size. For do:, Collection only says that a subclass must write it."
+
+	self onBoth: [ :builder |
+			builder
+				trait: #TCount;
+				method: 'size ^ 3' in: #TCount;
+				method: 'do: aBlock ^ 3' in: #TCount;
+				trait: #TClock;
+				method: 'size ^ 4' in: #TClock;
+				method: 'do: aBlock ^ 4' in: #TClock ].
+	old class: #Heap superclass: #Collection.
+	new class: #Heap superclass: #Collection traits: 'TCount + TClock'.
+	self assertOneBreak:
+		'`Heap>>#size` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictWithAMethodOfPharo [
+	"Every object has printOn:, and no file of the project says so. No object has reset."
+
+	self onBoth: [ :builder |
+			builder
+				trait: #TCount;
+				method: 'printOn: aStream ^ 3' in: #TCount;
+				method: 'reset ^ 0' in: #TCount;
+				trait: #TClock;
+				method: 'printOn: aStream ^ 4' in: #TClock;
+				method: 'reset ^ 12' in: #TClock ].
+	old class: #Counter.
+	new class: #Counter superclass: #Object traits: 'TCount + TClock'.
+	self assertOneBreak: '`Counter>>#printOn:` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
 ]
 
 { #category : 'tests - classes' }

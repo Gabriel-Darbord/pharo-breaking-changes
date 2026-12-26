@@ -21,6 +21,7 @@
 | `ancestor-lost` | A class no longer inherits from a class, or no longer uses a trait. |
 | `method-removed` | Objects of a class no longer understand a message. This is also so when the method has another number of arguments, when the class leaves it out of a trait (`TCount - {#reset}`), and when it no longer gives it a second name (`TCount @ {#size->#count}`). Extension methods and methods of the class side count too. |
 | `method-abstract` | A method had code, and now each subclass must write it. Or a new method that each subclass must write came into a class. |
+| `trait-conflict` | A method did something, and now only signals an error, because two traits of the class have a method of that name (`TCount + TClock`). It is no break when the class leaves out one of the two, writes the method itself, or names the trait to prefer with `withPrecedenceOf:`. |
 | `message-required` | The project now sends a message to an object that a user made, and this object does not know it. Only an old test can show this: it holds such an object, for example a mock. |
 | `slot-removed`, `class-slot-removed`, `class-variable-removed`, `pool-removed` | A subclass of a user can no longer read the variable. |
 | `exception-changed` | A method signals another exception, and a handler of the old one does not catch it. |
@@ -31,8 +32,8 @@
 | `pharo-version-dropped` | The old version loads in this version of Pharo, and the new one does not. |
 
 The tool reads only the packages of your project. When a class now leaves out a
-method of a trait that comes from Pharo or from another project, only an old test can
-show it.
+method of a trait that comes from Pharo or from another project, or uses such a trait
+whose methods conflict with others, only an old test can show it.
 
 These changes are **no break**, and the tool does not report them:
 

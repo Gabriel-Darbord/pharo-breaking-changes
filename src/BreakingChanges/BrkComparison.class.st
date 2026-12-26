@@ -139,7 +139,36 @@ BrkComparison >> compareClass: anOldClass [
 	self compareAncestorsOf: anOldClass with: newClass.
 	self compareMethodsOf: anOldClass with: newClass.
 	self compareTraitMethodsOf: anOldClass with: newClass.
+	self compareConflictsOf: anOldClass with: newClass.
 	self compareDutiesOf: anOldClass with: newClass
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareCodeOf: aMethod with: aNewMethod of: anOldClass with: aNewClass [
+	"The method did something, and the new one only signals an error."
+
+	| break |
+	(aMethod hasCode and: [ aNewMethod hasCode not ]) ifFalse: [ ^ self ].
+	break := (aNewMethod isConflict
+		          ifTrue: [ BrkTraitConflict ]
+		          ifFalse: [ BrkMethodAbstract ]) new.
+	self add: (break
+			 oldClass: anOldClass newClass: aNewClass;
+			 method: aMethod newMethod: aNewMethod)
+]
+
+{ #category : 'comparing' }
+BrkComparison >> compareConflictsOf: anOldClass with: aNewClass [
+	"A method that the old class wrote itself is compared with the others."
+
+	#( false true ) do: [ :side |
+			(aNewClass conflictsOnClassSide: side) do: [ :each |
+					((anOldClass localMethod: each selector classSide: side) isNotNil or: [ self isConflict: each saidOfATraitOf: anOldClass ])
+						ifFalse: [
+								(self methodBefore: each in: anOldClass) ifNotNil: [ :before |
+										self add: (BrkTraitConflict new
+												 oldClass: anOldClass newClass: aNewClass;
+												 method: before newMethod: each) ] ] ] ]
 ]
 
 { #category : 'comparing' }
@@ -182,10 +211,11 @@ BrkComparison >> compareMethod: aMethod with: aNewMethod of: anOldClass with: aN
 		with: aNewMethod
 		of: anOldClass
 		with: aNewClass.
-	(aMethod hasCode and: [ aNewMethod hasCode not ]) ifTrue: [
-			self add: (BrkMethodAbstract new
-					 oldClass: anOldClass newClass: aNewClass;
-					 method: aMethod newMethod: aNewMethod) ]
+	self
+		compareCodeOf: aMethod
+		with: aNewMethod
+		of: anOldClass
+		with: aNewClass
 ]
 
 { #category : 'comparing' }
@@ -211,10 +241,11 @@ BrkComparison >> compareTraitMethod: aMethod of: anOldClass with: aNewClass [
 	| now |
 	now := aNewClass lookup: aMethod selector classSide: aMethod isClassSide.
 	now ifNil: [ ^ self addRemovedMethod: aMethod of: anOldClass with: aNewClass ].
-	(aMethod hasCode and: [ now hasCode not ]) ifTrue: [
-			self add: (BrkMethodAbstract new
-					 oldClass: anOldClass newClass: aNewClass;
-					 method: aMethod newMethod: now) ]
+	self
+		compareCodeOf: aMethod
+		with: now
+		of: anOldClass
+		with: aNewClass
 ]
 
 { #category : 'comparing' }
@@ -315,6 +346,30 @@ BrkComparison >> isCompared: aClass [
 ]
 
 { #category : 'private' }
+BrkComparison >> isConflict: aNewMethod saidOfATraitOf: anOldClass [
+	"The conflict is in a trait that the class used already, and the trait had the method before."
+
+	aNewMethod className = anOldClass name ifTrue: [ ^ false ].
+	(self class: anOldClass has: aNewMethod className) ifFalse: [ ^ false ].
+	^ (old definedClassNamed: aNewMethod className)
+		  ifNil: [ false ]
+		  ifNotNil: [ :trait | (self methodBefore: aNewMethod in: trait) isNotNil ]
+]
+
+{ #category : 'private' }
+BrkComparison >> isKnown: aMethod aboveClass: aClass [
+	"The last superclass can be one of Pharo, with more methods than Object. One that only asks a subclass for the method does not count."
+
+	| class |
+	class := aClass isTrait ifFalse: [ self class environment classNamed: aClass allSuperclassNames last ].
+	class ifNil: [ class := Object ].
+	aMethod isClassSide ifTrue: [ class := class class ].
+	^ (class lookupSelector: aMethod selector)
+		  ifNil: [ false ]
+		  ifNotNil: [ :method | (#( subclassResponsibility shouldNotImplement ) includes: method markerOrNil) not ]
+]
+
+{ #category : 'private' }
 BrkComparison >> isKnownByAll: aMethod [
 
 	^ aMethod isClassSide
@@ -349,6 +404,15 @@ BrkComparison >> isTraitMethod: aSelector onClassSide: aBoolean leftOutOf: aNewC
 			  (trait lookup: original classSide: aBoolean) isNotNil and: [
 					  (original ~= aSelector or: [ self usesTrait: use traitName in: aNewClass ]) and: [
 						  (aNewClass traitMethod: aSelector classSide: aBoolean) isNil ] ] ]
+]
+
+{ #category : 'private' }
+BrkComparison >> methodBefore: aConflict in: anOldClass [
+	"The method with code that the old class had, or nil. The files of the project do not have the methods of a superclass from Pharo or from another project."
+
+	^ (anOldClass lookup: aConflict selector classSide: aConflict isClassSide)
+		  ifNil: [ (self isKnown: aConflict aboveClass: anOldClass) ifTrue: [ aConflict named: aConflict selector in: anOldClass ] ]
+		  ifNotNil: [ :method | method hasCode ifTrue: [ method named: aConflict selector in: anOldClass ] ]
 ]
 
 { #category : 'private' }

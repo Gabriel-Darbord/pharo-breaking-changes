@@ -123,6 +123,27 @@ BrkClass >> compositionOnClassSide: aBoolean [
 		  ifFalse: [ composition ]
 ]
 
+{ #category : 'lookup' }
+BrkClass >> conflictOf: aSelector among: associations [
+	"The method that signals an error, when the traits have different methods of this name. The same method can also come twice, through two traits that use a third one. That is no conflict."
+
+	| own |
+	own := associations reject: [ :each | each key hasAlias: aSelector ].
+	(own collect: [ :each | each value name ] as: Set) size < 2 ifTrue: [ ^ nil ].
+	^ own first value conflictIn: self between: (own collect: [ :each | each key traitName ])
+]
+
+{ #category : 'lookup' }
+BrkClass >> conflictsOnClassSide: aBoolean [
+	"The methods that only signal an error, because my traits do not agree. A trait can also give me a conflict of its own."
+
+	| selectors |
+	selectors := (self traitSelectorsOnClassSide: aBoolean) reject: [ :each | (self methodsOnClassSide: aBoolean) includesKey: each ].
+	^ selectors asArray sorted
+		  collect: [ :each | self traitMethod: each classSide: aBoolean ]
+		  thenSelect: [ :each | each isConflict ]
+]
+
 { #category : 'testing' }
 BrkClass >> inheritsFrom: aClassName [
 
@@ -288,11 +309,19 @@ BrkClass >> superclassName [
 
 { #category : 'lookup' }
 BrkClass >> traitMethod: aSelector classSide: aBoolean [
-	"The method that I get from one of my traits, or nil."
+	"The method that I get from my traits, chosen as Pharo does, or nil. A method with code goes before one that only asks for it."
 
-	(self compositionOnClassSide: aBoolean) uses do: [ :each |
-		(self methodOf: each named: aSelector classSide: aBoolean) ifNotNil: [ :method | ^ method ] ].
-	^ nil
+	| found written |
+	found := (self compositionOnClassSide: aBoolean) uses
+		         collect: [ :each | each -> (self methodOf: each named: aSelector classSide: aBoolean) ]
+		         thenReject: [ :each | each value isNil ].
+	found ifEmpty: [ ^ nil ].
+	written := found reject: [ :each | each value isRequired ].
+	written ifEmpty: [ ^ found first value ].
+	^ written
+		  detect: [ :each | each key isPreferred ]
+		  ifFound: [ :each | each value ]
+		  ifNone: [ (self conflictOf: aSelector among: written) ifNil: [ written first value ] ]
 ]
 
 { #category : 'accessing' }

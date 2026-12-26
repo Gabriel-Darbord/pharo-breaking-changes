@@ -114,9 +114,16 @@ BrkVersionBuilder >> package: aString [
 { #category : 'building' }
 BrkVersionBuilder >> trait: aName [
 
+	self trait: aName uses: '{}'
+]
+
+{ #category : 'building' }
+BrkVersionBuilder >> trait: aName uses: aString [
+
 	| definition |
 	definition := MCTraitDefinition named: aName.
 	definition
+		traitComposition: aString;
 		category: packageName;
 		packageName: packageName;
 		comment: ''.

@@ -50,6 +50,17 @@ BrkTraitComposition >> isEmpty [
 	^ uses isEmpty
 ]
 
+{ #category : 'reading' }
+BrkTraitComposition >> prefer: someUses in: moreUses [
+
+	| names |
+	names := someUses collect: [ :each | each traitName ].
+	^ moreUses collect: [ :each |
+			  (names includes: each traitName)
+				  ifTrue: [ each asPreferred ]
+				  ifFalse: [ each ] ]
+]
+
 { #category : 'initialization' }
 BrkTraitComposition >> readFrom: aString [
 
@@ -85,18 +96,26 @@ BrkTraitComposition >> uses [
 ]
 
 { #category : 'reading' }
-BrkTraitComposition >> usesIn: aNode [
-	"A message that I do not know, such as `withPrecedenceOf:`, changes nothing about the names."
+BrkTraitComposition >> uses: someUses after: aMessageNode [
+	"A message that I do not know changes nothing about the names."
 
-	| left |
+	| argument |
+	aMessageNode arguments ifEmpty: [ ^ someUses ].
+	argument := aMessageNode arguments first.
+	aMessageNode selector = #+ ifTrue: [ ^ someUses , (self usesIn: argument) ].
+	aMessageNode selector = #- ifTrue: [ ^ someUses collect: [ :each | each without: (self selectorsIn: argument) ] ].
+	aMessageNode selector = #@ ifTrue: [ ^ someUses collect: [ :each | each withAliases: (self aliasesIn: argument) ] ].
+	aMessageNode selector = #withPrecedenceOf: ifTrue: [ ^ self prefer: (self usesIn: argument) in: someUses ].
+	^ someUses
+]
+
+{ #category : 'reading' }
+BrkTraitComposition >> usesIn: aNode [
+
 	aNode isVariable ifTrue: [
 			^ aNode name first isUppercase
 				  ifTrue: [ { (BrkTraitUse of: aNode name) } ]
 				  ifFalse: [ #(  ) ] ].
 	aNode isMessage ifFalse: [ ^ aNode children flatCollect: [ :each | self usesIn: each ] as: Array ].
-	left := self usesIn: aNode receiver.
-	aNode selector = #+ ifTrue: [ ^ left , (self usesIn: aNode arguments first) ].
-	aNode selector = #- ifTrue: [ ^ left collect: [ :each | each without: (self selectorsIn: aNode arguments first) ] ].
-	aNode selector = #@ ifTrue: [ ^ left collect: [ :each | each withAliases: (self aliasesIn: aNode arguments first) ] ].
-	^ left
+	^ self uses: (self usesIn: aNode receiver) after: aNode
 ]
