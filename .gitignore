@@ -1,0 +1,6 @@
+.DS_Store
+
+# What bin/breaking-changes installs and writes
+local/
+breaking-changes-report/
+PharoDebug.log

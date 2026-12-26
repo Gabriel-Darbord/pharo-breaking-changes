@@ -1,0 +1,196 @@
+#!/bin/sh
+# Say what a new version of a Pharo project breaks for its users.
+#
+#   breaking-changes install [<Pharo version>]
+#   breaking-changes install --vm <pharo> --image <file.image>
+#   breaking-changes compare [<old> [<new>]] [options]
+#
+# docs/command-line.md describes the commands. The work is done by Pharo images:
+# this script installs them, and starts the one that holds the tool.
+set -u
+
+script=$0
+while [ -L "$script" ]; do
+	link=$(readlink "$script")
+	case $link in
+		/*) script=$link ;;
+		*) script=$(dirname "$script")/$link ;;
+	esac
+done
+home=$(cd "$(dirname "$script")/.." && pwd -P)
+local=${BREAKING_CHANGES_LOCAL:-$home/local}
+default_version=13
+
+say() {
+	printf 'breaking-changes: %s\n' "$*" >&2
+}
+
+die() {
+	say "$*"
+	exit 2
+}
+
+usage() {
+	cat <<'TEXT'
+breaking-changes install [<Pharo version>]
+    Download a Pharo, such as 13, and install the tool. A second version makes
+    each comparison run in both.
+
+breaking-changes install --vm <pharo> --image <file.image>
+    The same with a clean image that you have. It is copied.
+
+breaking-changes compare [<old> [<new>]] [options]
+    Say what <new> breaks for the users of <old>. A version is a tag, a commit or
+    a folder. Without <new>: the files of the project as they are. Without <old>:
+    the last tag before these files.
+
+    --project <folder>      the project, when it is not the current folder
+    --next <number>         fail when this version number promises too much
+    --allow <level>         the same with patch, minor or major
+    --output <folder>       write the report, the JSON answer and the drafts there
+    --pharo <versions>      such as 13 or 13,14; else all that are installed
+    --baseline <name>       when the project has several baselines
+    --groups <names>        the groups to load, such as Core,Tests
+    --load-seconds <n>      the time limit for a load
+    --test-seconds <n>      the time limit for the old tests
+
+The status is 0 when the version number is honest, 1 when it is not, and 2 when
+the comparison could not be done.
+TEXT
+}
+
+work=
+remove_work() {
+	[ -z "$work" ] || rm -rf "$work"
+}
+trap remove_work EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+make_work() {
+	work=$(mktemp -d "${TMPDIR:-/tmp}/breaking-changes.XXXXXX") || die 'no temporary folder'
+	work=$(cd "$work" && pwd -P)
+}
+
+full_name() { # a file that exists
+	printf '%s/%s\n' "$(cd "$(dirname "$1")" && pwd -P)" "$(basename "$1")"
+}
+
+# --- install
+
+download_one() { # Pharo version, name of the file, folder
+	say "download $2 for Pharo $1"
+	curl -fsSL --retry 3 -o "$3.zip" "https://files.pharo.org/get-files/${1}0/$2.zip" ||
+		die "cannot download Pharo $1"
+	mkdir -p "$3"
+	unzip -q "$3.zip" -d "$3" || die "cannot unpack $2.zip"
+	rm -f "$3.zip"
+}
+
+download() { # Pharo version, folder
+	case $(uname -s) in
+		Darwin) system=Darwin ;;
+		Linux) system=Linux ;;
+		*) die "there is no download for $(uname -s): use --vm and --image" ;;
+	esac
+	case $(uname -m) in
+		arm64 | aarch64) processor=arm64 ;;
+		*) processor=x86_64 ;;
+	esac
+	# The names are short: the virtual machine cannot load a library whose name with
+	# its folders has more than 255 characters.
+	download_one "$1" "pharoImage-$processor" "$2/image"
+	download_one "$1" "pharo-vm-$system-$processor-stable" "$2/vm"
+	image=$(find "$2/image" -name '*.image' | head -n 1)
+	if [ "$system" = Darwin ]; then
+		vm=$(find "$2/vm" -path '*/Contents/MacOS/Pharo' | head -n 1)
+	else
+		# The programs of this name in bin/ and lib/ do not find their libraries alone.
+		vm=$2/vm/pharo
+	fi
+}
+
+install() {
+	vm=
+	image=
+	version=
+	while [ $# -gt 0 ]; do
+		case $1 in
+			--vm) [ $# -gt 1 ] || die '--vm needs a file'; vm=$2; shift 2 ;;
+			--image) [ $# -gt 1 ] || die '--image needs a file'; image=$2; shift 2 ;;
+			-*) die "there is no option $1" ;;
+			*) version=$1; shift ;;
+		esac
+	done
+	mkdir -p "$local/pharo"
+	make_work
+	if [ -z "$vm$image" ]; then
+		version=${version:-$default_version}
+		rm -rf "$local/downloads/$version"
+		mkdir -p "$local/downloads/$version"
+		download "$version" "$local/downloads/$version"
+	fi
+	case $vm in */*) ;; *) vm=$(command -v "$vm") || die 'there is no such program for --vm' ;; esac
+	[ -x "$vm" ] || die "there is no program $vm"
+	[ -f "$image" ] || die "there is no image $image"
+	vm=$(full_name "$vm")
+	image=$(full_name "$image")
+	cp "$image" "$work/Pharo.image"
+	cp "${image%.image}.changes" "$work/Pharo.changes" || die "there is no file ${image%.image}.changes"
+	for file in "$(dirname "$image")"/*.sources; do
+		[ ! -f "$file" ] || cp "$file" "$work/"
+	done
+	version=$(cd "$work" && "$vm" --headless Pharo.image --no-default-preferences eval "SystemVersion current major" | tail -n 1)
+	case $version in '' | *[!0-9]*) die "the image $image does not start" ;; esac
+	place=$local/pharo/$version
+	rm -rf "$place"
+	mkdir -p "$place"
+	cp "$work"/Pharo.* "$work"/*.sources "$place/" 2> /dev/null
+	[ -f "$place/Pharo.image" ] || die "cannot write in $place"
+	printf '%s\n' "$vm" > "$place/vm.txt"
+	# The first version also runs the tool.
+	if [ ! -f "$local/tool.txt" ] || [ "$(cat "$local/tool.txt")" = "$version" ]; then
+		install_tool
+	fi
+	say "Pharo $version is ready"
+}
+
+install_tool() {
+	cat > "$work/load.st" <<TEXT
+Metacello new
+	baseline: 'BreakingChanges';
+	repository: 'tonel://$home/src';
+	load: 'CommandLine'
+TEXT
+	(cd "$work" && "$vm" --headless Pharo.image --no-default-preferences st --save --quit load.st) > "$local/install.log" 2>&1 ||
+		die "the tool does not load: see $local/install.log"
+	rm -rf "$local/tool"
+	mkdir -p "$local/tool"
+	mv "$work"/Pharo.* "$work"/*.sources "$local/tool/" 2> /dev/null
+	printf '%s\n' "$version" > "$local/tool.txt"
+}
+
+# --- compare
+
+compare() {
+	[ -f "$local/tool/Pharo.image" ] || die "it is not installed. Run: $home/bin/breaking-changes install"
+	make_work
+	for argument in "$@" --from "$PWD" --local "$local" --work "$work"; do
+		printf '%s\n' "$argument"
+	done > "$work/arguments"
+	vm=$(cat "$local/pharo/$(cat "$local/tool.txt")/vm.txt")
+	(cd "$local/tool" &&
+		exec "$vm" --headless Pharo.image --no-default-preferences perform BrkCommandLine run: "$work/arguments")
+}
+
+command=${1:-help}
+[ $# -eq 0 ] || shift
+case $command in
+	install) install "$@" ;;
+	compare) compare "$@" ;;
+	help | --help | -h) usage ;;
+	*)
+		usage >&2
+		exit 2
+		;;
+esac
