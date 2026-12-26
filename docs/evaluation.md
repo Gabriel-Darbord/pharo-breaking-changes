@@ -34,18 +34,36 @@ with the tool, and nothing of the comparison.
 1. It runs the old tests with the old code. A test that fails there does not count.
 2. It runs them with the new code, and runs each failure again. A test that does not
    end in the same way twice does not count.
-3. It finds the cause of each failure. Four causes are breaks, and the report must
+3. It finds the cause of each failure. Five causes are breaks, and the report must
    have them:
    - a class that the test uses is gone;
    - an object does not understand a message, and the old version understood it;
+   - an object does not understand a message, and its class did not understand it in
+     the old version either: the new code gives another object than before;
    - a method has another number of arguments;
    - the new code sends a message to an object of the tests, and this object does not
      know it.
 4. All other failures are changes of behaviour. The report must not explain them with
    a break, and does not: it lists the tests.
 
+A break that the report does not have counts as **missed**, and the results page names
+the test and the cause.
+
 Read the number of breaks found with care: a few pairs carry almost all of them. In
 most pairs no old test breaks, because an author changes the tests that would.
+
+### What the tool misses
+
+The missed breaks all have the fifth cause. The tool compares classes and methods, one
+by one. It does not know which object a method answers, so it cannot say that this
+object is now of another class. It lists these tests as changes of behaviour, but it
+names no break, and the advice does not count them.
+
+- PCRE2 2.0 took another matcher as its default. A few old tests send it `getHandle`,
+  which only the old default understands. Both classes are still there, and none of
+  them lost a method.
+- Stargate 12 needs a new entry in its configuration. A test reads a value that is not
+  there, gets `nil`, and sends `asUrl` to it.
 
 ### What stays a change of behaviour
 
@@ -60,12 +78,6 @@ These failures were read by hand, because a missed break could hide there:
   place of `#EventNotificationSystemInterface`. A user looks the system up by this name,
   so this is a true break. But a name inside a method is only a value for the tool, and
   only the tests see that it changed.
-- PCRE2 2.0 took another matcher as its default. A few old tests send it `getHandle`,
-  which only the old default understands. This is a message not understood, but the
-  new class never understood it, and the old class still does. The tool does not
-  call it a break. A stricter judge would count these as missed.
-- One test of Stargate sends `asUrl` to `nil`, because a value of the configuration is
-  not there.
 - The other ones compare a value or a text that changed.
 
 ## Second judge: the proofs, run again
@@ -75,8 +87,14 @@ the new one. The evaluation makes two new images that do not hold the tool, load
 version in each, and runs every proof again. One false proof would be a defect of the
 tool, and the results page would name it.
 
-An earlier run found one. The code of the proof asked a public server, which did not
-answer the second time. Since then, a proof cannot open a connection.
+Earlier runs found two, and the tool was corrected each time:
+
+- The code of a proof asked a public server, which did not answer the second time.
+  Since then, a proof cannot open a connection.
+- The report said that Microdown 2.13.1 no longer loads in Pharo 15. In fact, neither
+  version loads there when the clone of a dependency is already in the shared folder,
+  and the old version had made that clone. Since then, a load that fails is tried again
+  without the clones of other loads.
 
 ## Third judge: the authors
 
@@ -143,7 +161,9 @@ The other pairs of this kind have no such break.
 
 ## Projects that the tool had not seen
 
-The code of the tool did not change after these pairs ran.
+These pairs changed nothing in the tool. A later review of the code did: the tool now
+also compares class-side slots, the methods that a trait composition leaves out, and
+methods that a superclass only asks for. All the pairs, these too, then ran again.
 
 - Boardwalk, Containers-Stack, Glorp, Matrix and XPath count. The four old tests that
   a break makes fail are all in Containers-Stack, and the report has their cause. All
