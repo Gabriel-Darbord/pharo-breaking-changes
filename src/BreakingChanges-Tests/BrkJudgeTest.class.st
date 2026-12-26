@@ -70,6 +70,29 @@ BrkJudgeTest >> testMessageNotUnderstood [
 ]
 
 { #category : 'tests' }
+BrkJudgeTest >> testMessageThatTheOldVersionDidNotUnderstandEither [
+	"The new version has another object there. The report must name it, so it counts as missed. Nil would mean that nobody looked for it."
+
+	| failure cause |
+	failure := {
+		           ('exception' -> 'MessageNotUnderstood').
+		           ('receiver' -> 'FastCounter').
+		           ('selector' -> 'handle').
+		           ('undeclared' -> #(  )) } asDictionary.
+	cause := BrkJudge new causeOf: failure knowing: { {
+			         ('class' -> 'FastCounter').
+			         ('selector' -> 'handle').
+			         ('exists' -> false) } asDictionary }.
+	self assert: (cause at: 'kind') equals: 'message never understood'.
+	self assert: (self find: cause associations among: #(  )) isNotNil.
+	self deny: (self find: cause associations among: #(  )).
+	self assert: (self find: cause associations among: { (self break: {
+					  ('kind' -> 'method-removed').
+					  ('class' -> 'FastCounter').
+					  ('selector' -> 'handle') }) })
+]
+
+{ #category : 'tests' }
 BrkJudgeTest >> testMissingClass [
 
 	| cause |
