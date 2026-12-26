@@ -21,6 +21,7 @@ This compares each pair, and the breaks must be exactly those of the file
 | A trait becomes a class | `PltColored` | `PltSized` stays a trait, and gets one more method. |
 | A class loses a trait | `PltLabel` loses `PltNamed`. | `PltTicket` gets it from its superclass. |
 | A class leaves out a method of its trait | `PltBadge` leaves out `subtitle`, and no longer gives the second name `heading` to `title`. | `PltPoster` does the same, and writes both methods itself. |
+| Two traits of a class have the same method | `PltBanner` also uses `PltDated`, and `title` now signals an error. | `PltPlacard` does the same, and leaves out one of the two methods. |
 | A class loses its superclass | `PltQueue` is no longer an `OrderedCollection`. | `PltStack` has a new class in between. |
 | A method is gone | `PltCounter>>#reset` | `PltCounter>>#increase` moves up to the superclass. |
 | A method that Pharo also has is gone | | `PltCounter>>#printOn:`. Each object still has one. |

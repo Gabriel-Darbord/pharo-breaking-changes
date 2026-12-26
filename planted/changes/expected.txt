@@ -28,4 +28,5 @@ method-removed | PltHeap>>#isEmpty | harmless | public
 pool-removed | PltAccount PltLimits | certain | public
 slot-removed | PltAccount owner | certain | public
 slot-removed | PltAccount secret | certain | internal
+trait-conflict | PltBanner>>#title | certain | public
 type-changed | PltColored | certain | public

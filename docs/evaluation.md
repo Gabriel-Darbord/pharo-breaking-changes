@@ -165,6 +165,11 @@ These pairs changed nothing in the tool. A later review of the code did: the too
 also compares class-side slots, the methods that a trait composition leaves out, and
 methods that a superclass only asks for. All the pairs, these too, then ran again.
 
+A second review added the conflicts between traits. The comparison then read all the
+pairs again, and found the same candidates as before. Many of these classes use several
+traits, and none has a conflict, so this kind of break is shown only by the
+[planted changes](../planted/README.md).
+
 - Boardwalk, Containers-Stack, Glorp, Matrix and XPath count. The four old tests that
   a break makes fail are all in Containers-Stack, and the report has their cause. All
   the certain breaks held when they ran again.
