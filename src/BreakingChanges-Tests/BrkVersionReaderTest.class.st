@@ -63,6 +63,18 @@ BrkVersionReaderTest >> testFollowsTheProjectFile [
 ]
 
 { #category : 'tests' }
+BrkVersionReaderTest >> testReadsAPackageOnceMoreAfterAnError [
+
+	| reader version |
+	reader := BrkUnsteadyReader new
+		          failures: 1;
+		          yourself.
+	version := reader readFolder: folder.
+	self assertEmpty: reader problems.
+	self assert: (version classNamed: #Counter) slots asArray equals: #( count )
+]
+
+{ #category : 'tests' }
 BrkVersionReaderTest >> testReadsClassesAndExtensions [
 
 	| version |
@@ -79,6 +91,18 @@ BrkVersionReaderTest >> testReadsOnlyThePackagesItIsAskedFor [
 	version := BrkVersionReader readFolder: folder packages: #( 'Counter' ).
 	self assert: version packageNames asArray equals: #( 'Counter' ).
 	self assert: (version classNamed: #Integer) isNil
+]
+
+{ #category : 'tests' }
+BrkVersionReaderTest >> testTellsThePackageThatFailsTwice [
+
+	| reader version |
+	reader := BrkUnsteadyReader new
+		          failures: 2;
+		          yourself.
+	version := reader readFolder: folder.
+	self assert: reader problems asArray equals: { ('Counter' -> 'The definition of a slot failed') }.
+	self assert: (version definedClassNamed: #Counter) isNil
 ]
 
 { #category : 'tests' }

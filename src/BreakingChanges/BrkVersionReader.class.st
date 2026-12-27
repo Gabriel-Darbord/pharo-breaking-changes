@@ -58,6 +58,15 @@ BrkVersionReader >> declaredSourceFolderIn: aFileReference [
 	^ declared ifNotNil: [ aFileReference resolveString: declared ]
 ]
 
+{ #category : 'private' }
+BrkVersionReader >> definitionsOf: aPackageName in: aFileReference [
+	"Pharo evaluates the definition of a slot whose class it does not have. This can fail at random, and a version without one of its packages hides breaks. So read the package once more before it counts as a problem."
+
+	^ [ self readDefinitionsOf: aPackageName in: aFileReference ]
+		  on: Error
+		  do: [ :error | error return: (self readDefinitionsOf: aPackageName in: aFileReference) ]
+]
+
 { #category : 'initialization' }
 BrkVersionReader >> initialize [
 
@@ -94,6 +103,16 @@ BrkVersionReader >> problems [
 	^ problems
 ]
 
+{ #category : 'private' }
+BrkVersionReader >> readDefinitionsOf: aPackageName in: aFileReference [
+
+	| repository |
+	repository := TonelRepository new
+		              directory: aFileReference;
+		              yourself.
+	^ (repository versionFromFileNamed: aPackageName) snapshot definitions
+]
+
 { #category : 'reading' }
 BrkVersionReader >> readFolder: aFileReference [
 
@@ -112,13 +131,8 @@ BrkVersionReader >> readFolder: aFileReference [
 { #category : 'private' }
 BrkVersionReader >> readPackagesOf: aVersion [
 
-	| repository |
-	repository := TonelRepository new
-		              directory: aVersion sourceFolder;
-		              yourself.
 	aVersion packageNames do: [ :each |
-			[
-			(repository versionFromFileNamed: each) snapshot definitions do: [ :definition | aVersion addDefinition: definition in: each ] ]
+			[ (self definitionsOf: each in: aVersion sourceFolder) do: [ :definition | aVersion addDefinition: definition in: each ] ]
 				on: Error
 				do: [ :error | problems add: each -> error messageText ] ]
 ]
