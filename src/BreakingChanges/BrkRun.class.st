@@ -99,6 +99,19 @@ BrkRun >> shortened: aText [
 ]
 
 { #category : 'accessing' }
+BrkRun >> stack [
+	"The calls that led to the last error, the innermost first. Pharo writes each one as `Counter(Bag)>>add:`, sometimes with the code of a block before it."
+
+	| start |
+	start := self lastIndexOf: (String with: Character escape) , '[31m'.
+	start = 0 ifTrue: [ ^ #(  ) ].
+	start := log indexOf: Character escape startingAt: start + 1 ifAbsent: [ ^ #(  ) ].
+	^ ('[A-Z]\w*( class)?(\([A-Z]\w*( class)?\))?>>(\w[\w:]*|[^\w\s]+)' asRegex matchesIn: (log allButFirst: start))
+		  collect: [ :each | BrkCall from: each ]
+		  as: Array
+]
+
+{ #category : 'accessing' }
 BrkRun >> status [
 
 	^ status

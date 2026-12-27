@@ -92,3 +92,21 @@ BrkRunTest >> testMessageOfTheCompiler [
 				 log: (self red: 'OCCodeError:OCUndeclaredVariableNotice UndefinedObject>>#DoIt 1:Undeclared variable->Counter')) message
 		equals: 'Undeclared variable: Counter'
 ]
+
+{ #category : 'tests' }
+BrkRunTest >> testStack [
+	"Pharo 13 writes the code of a block, and later versions do not."
+
+	| log stack |
+	log := (self red: 'SocketError: Address already in use') , 'Clock>>start
+' , (self red: 'Error in Clock>>stop') , 'Counter(Bag)>>add:
+[ :x | aBlock value: x ] in Counter>>do: in Block: [ :x | aBlock value: x ]
+[ ] in Counter class(Bag class)>>new
+Counter class(Object)>>->'.
+	stack := (BrkRun status: 1 log: log) stack.
+	self assert: (stack collect: [ :each | each selector ]) equals: #( 'add:' 'do:' 'new' '->' ).
+	self assert: (stack collect: [ :each | each writer ]) equals: #( 'Bag' 'Counter' 'Bag' 'Object' ).
+	self assert: (stack collect: [ :each | each receiver ]) equals: #( 'Counter' 'Counter' 'Counter' 'Counter class' ).
+	self assert: (stack collect: [ :each | each isClassSide ]) equals: #( false false true false ).
+	self assertEmpty: (BrkRun status: 0 log: 'Counter>>add:') stack
+]

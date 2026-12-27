@@ -51,6 +51,7 @@ BrkVersionTest >> testLookupChoosesBetweenTraitsAsPharoDoes [
 		method: 'count ^ 3' in: #TCount;
 		trait: #TClock;
 		method: 'count ^ 4' in: #TClock;
+		method: 'time ^ 5' in: #TClock;
 		trait: #TNeed;
 		method: 'count ^ self subclassResponsibility' in: #TNeed;
 		trait: #TAsk;
@@ -64,9 +65,13 @@ BrkVersionTest >> testLookupChoosesBetweenTraitsAsPharoDoes [
 		('TClock + TRefuse' -> nil).
 		('TBroken' -> nil).
 		('TBroken + TCount' -> nil).
+		('TCount + (TClock @ {#count->#time})' -> nil).
+		('(TCount + TClock - {#time}) + TRefuse' -> nil).
 		('TCount + TAgain' -> #TCount).
 		('TCount + (TClock - {#count})' -> #TCount).
 		('(TCount - {#count}) + TClock' -> #TClock).
+		('TCount + TClock - {#time}' -> #TCount).
+		('(TClock + TCount) @ {#size->#count}' -> #TClock).
 		('(TCount + TClock) withPrecedenceOf: TClock' -> #TClock).
 		('(TCount + TNeed) withPrecedenceOf: TNeed' -> #TCount).
 		('TNeed + TCount' -> #TCount).
@@ -162,5 +167,5 @@ BrkVersionTest >> testTraitCompositionReadsEachForm [
 			| composition |
 			composition := BrkTraitComposition from: each key.
 			self assert: composition traitNames equals: each value.
-			composition uses do: [ :use | self assert: (use originalOf: #reset) isNil ] ]
+			self assert: (composition methodNamed: #reset from: [ :traitName :selector | self fail ]) isNil ]
 ]

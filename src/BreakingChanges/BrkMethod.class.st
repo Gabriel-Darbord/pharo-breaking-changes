@@ -14,7 +14,8 @@ Class {
 		'source',
 		'packageName',
 		'ast',
-		'conflictingTraits'
+		'conflictingTraits',
+		'originName'
 	],
 	#category : 'BreakingChanges-Model',
 	#package : 'BreakingChanges',
@@ -70,11 +71,12 @@ BrkMethod >> className [
 ]
 
 { #category : 'copying' }
-BrkMethod >> conflictIn: aClass between: traitNames [
-	"What Pharo writes in a class when several of its traits have code for me: a method that only signals an error."
+BrkMethod >> conflictNamed: aSelector in: aClass between: traitNames [
+	"What Pharo writes in a class when several of its traits have code for this name: a method that only signals an error. Pharo still takes it for me when it compares methods."
 
 	^ self copy
-		  setClass: aClass selector: selector;
+		  setOrigin: self originName;
+		  setClass: aClass selector: aSelector;
 		  setConflictBetween: traitNames;
 		  yourself
 ]
@@ -229,6 +231,13 @@ BrkMethod >> onlySends: aSelector [
 ]
 
 { #category : 'accessing' }
+BrkMethod >> originName [
+	"The name of the method that somebody wrote. Two traits that give the same one do not disagree."
+
+	^ originName ifNil: [ self name ]
+]
+
+{ #category : 'accessing' }
 BrkMethod >> packageName [
 
 	^ packageName
@@ -333,6 +342,12 @@ BrkMethod >> setDefinition: aMethodDefinition [
 	selector := aMethodDefinition selector asSymbol.
 	protocol := aMethodDefinition category asString.
 	source := aMethodDefinition source asString
+]
+
+{ #category : 'initialization' }
+BrkMethod >> setOrigin: aName [
+
+	originName := aName
 ]
 
 { #category : 'analysis' }

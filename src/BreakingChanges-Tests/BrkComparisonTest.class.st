@@ -53,6 +53,22 @@ BrkComparisonTest >> setUp [
 	new := BrkVersionBuilder new
 ]
 
+{ #category : 'private' }
+BrkComparisonTest >> snippetFailingWith: aMessage in: calls [
+	"A snippet that works with the old version. The calls stand as Pharo writes them."
+
+	| log |
+	log := '{1}[31m{2}
+{1}[0m{3}' format: {
+			       Character escape asString.
+			       aMessage.
+			       (String cr join: calls) }.
+	^ (BrkSnippet code: 'a use' origin: 'the test CounterTest>>#testUse')
+		  oldRun: (BrkRun status: 0 log: '');
+		  newRun: (BrkRun status: 1 log: log);
+		  yourself
+]
+
 { #category : 'tests - methods' }
 BrkComparisonTest >> testAbstractMethodAdded [
 
@@ -76,6 +92,27 @@ BrkComparisonTest >> testAdded [
 		package: 'Counter-Tests';
 		class: #CounterTest superclass: #TestCase.
 	self assert: (BrkComparison old: old version new: new version) added asArray equals: #( 'Clock' 'Counter>>#reset' )
+]
+
+{ #category : 'tests - proofs' }
+BrkComparisonTest >> testBlockArgumentsAreShownByTheirOwnMethod [
+	"The error only counts arguments."
+
+	| break message |
+	self onBoth: [ :builder |
+			builder
+				class: #Counter;
+				class: #Clock ].
+	old method: 'do: aBlock aBlock value: 1' in: #Counter.
+	new method: 'do: aBlock aBlock value: 1 value: 2' in: #Counter.
+	break := self breaks first.
+	message := 'ArgumentsCountMismatch: This block accepts 1 argument, but was called with 2 arguments.'.
+	self assert: (break isShownBy: (self
+				  snippetFailingWith: message
+				  in: #( 'FullBlockClosure(BlockClosure)>>numArgsError:' '[ ] in Counter>>do:' ))).
+	self deny: (break isShownBy: (self
+				  snippetFailingWith: message
+				  in: #( 'FullBlockClosure(BlockClosure)>>numArgsError:' 'Clock>>do:' )))
 ]
 
 { #category : 'tests - methods' }
@@ -183,6 +220,22 @@ BrkComparisonTest >> testExceptionChanged [
 	old method: 'fail ^ CounterError signal: ''full''' in: #Counter.
 	new method: 'fail ^ NotFound signal: ''full''' in: #Counter.
 	self assertOneBreak: '`Counter>>#fail` no longer signals `CounterError`. It signals `NotFound`'
+]
+
+{ #category : 'tests - proofs' }
+BrkComparisonTest >> testExceptionIsShownByItsOwnMethod [
+
+	| break |
+	self onBoth: [ :builder |
+			builder
+				class: #CounterError superclass: #Error;
+				class: #Counter;
+				class: #Clock ].
+	old method: 'fail ^ CounterError signal: ''full''' in: #Counter.
+	new method: 'fail ^ NotFound signal: ''full''' in: #Counter.
+	break := self breaks first.
+	self assert: (break isShownBy: (self snippetFailingWith: 'NotFound: full' in: #( 'Counter>>fail' ))).
+	self deny: (break isShownBy: (self snippetFailingWith: 'NotFound: full' in: #( 'Clock>>fail' )))
 ]
 
 { #category : 'tests - methods' }
@@ -449,10 +502,20 @@ BrkComparisonTest >> testTraitConflict [
 BrkComparisonTest >> testTraitConflictBecauseATraitGetsAMethod [
 	"The class did not change."
 
-	self conflictWhenUsing: 'TCount + TClock - {#reset}' andNow: 'TCount + TClock - {#reset}'.
+	self conflictWhenUsing: 'TCount + (TClock - {#reset})' andNow: 'TCount + (TClock - {#reset})'.
 	self assertEmpty: self breaks.
 	new method: 'count ^ 12' in: #TClock.
-	self assertOneBreak: '`Counter>>#count` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
+	self assertOneBreak:
+		'`Counter>>#count` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictBecauseOfParentheses [
+	"Pharo looks for no conflict when the whole composition leaves something out."
+
+	self conflictWhenUsing: 'TCount + TClock - {#count}' andNow: 'TCount + (TClock - {#count})'.
+	self assertOneBreak:
+		'`Counter>>#reset` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
 ]
 
 { #category : 'tests - traits' }
@@ -496,6 +559,57 @@ BrkComparisonTest >> testTraitConflictInsideATraitIsSaidOnce [
 	new trait: #TBoth uses: 'TCount + TClock'.
 	self onBoth: [ :builder | builder class: #Counter superclass: #Object traits: 'TBoth' ].
 	self assertOneBreak: '`TBoth>>#reset` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
+]
+
+{ #category : 'tests - proofs' }
+BrkComparisonTest >> testTraitConflictInsideATraitIsShownByAUser [
+	"A trait has no objects. The class that uses it runs its method."
+
+	| break |
+	self onBoth: [ :builder |
+			builder
+				trait: #TCount;
+				method: 'reset ^ 0' in: #TCount;
+				trait: #TClock;
+				method: 'reset ^ 12' in: #TClock ].
+	old trait: #TBoth uses: 'TCount'.
+	new trait: #TBoth uses: 'TCount + TClock'.
+	self onBoth: [ :builder |
+			builder
+				class: #Counter superclass: #Object traits: 'TBoth';
+				class: #Clock ].
+	break := self breaks first.
+	self assert:
+		(break isShownBy: (self snippetFailingWith: 'Error: resolve a conflict between multiple traits' in: #( 'Counter>>reset' ))).
+	self deny:
+		(break isShownBy: (self snippetFailingWith: 'Error: resolve a conflict between multiple traits' in: #( 'Clock>>reset' )))
+]
+
+{ #category : 'tests - proofs' }
+BrkComparisonTest >> testTraitConflictIsShownByItsOwnClass [
+	"The error names no class, and Clock gets the same one. SmallCounter inherits the method of Counter, and OwnCounter gets a conflict of its own."
+
+	| shows message |
+	self conflictWhenUsing: 'TCount' andNow: 'TCount + TClock'.
+	self onBoth: [ :builder | builder class: #SmallCounter superclass: #Counter ].
+	self onBoth: [ :builder |
+			builder
+				trait: #TOther;
+				method: 'reset ^ 13' in: #TOther ].
+	old class: #Clock superclass: #Object traits: 'TClock'.
+	new class: #Clock superclass: #Object traits: 'TClock + TOther'.
+	old class: #OwnCounter superclass: #Counter traits: 'TClock'.
+	new class: #OwnCounter superclass: #Counter traits: 'TClock + TOther'.
+	message := 'Error: A class or trait does not properly resolve a conflict between multiple traits it uses.'.
+	shows := [ :subject :calls |
+	         (self breaks detect: [ :each | each subject = subject ]) isShownBy: (self snippetFailingWith: message in: calls) ].
+	self assert: (shows value: 'Counter>>#reset' value: #( 'Counter(Object)>>traitConflict' 'Counter>>reset' )).
+	self assert: (shows value: 'Counter>>#reset' value: #( 'SmallCounter(Counter)>>reset' 'UndefinedObject>>DoIt' )).
+	self assert: (shows value: 'Clock>>#reset' value: #( 'Clock>>reset' )).
+	self deny: (shows value: 'Counter>>#reset' value: #( 'Clock(Object)>>traitConflict' 'Clock>>reset' )).
+	self deny: (shows value: 'Counter>>#reset' value: #( 'OwnCounter>>reset' )).
+	self deny: (shows value: 'Counter>>#reset' value: #( 'Counter>>count' )).
+	self deny: (shows value: 'Counter>>#reset' value: #( 'Counter class>>reset' ))
 ]
 
 { #category : 'tests - traits' }
@@ -550,6 +664,15 @@ BrkComparisonTest >> testTraitConflictThereBeforeIsNoBreak [
 
 	self conflictWhenUsing: 'TCount + TClock' andNow: 'TClock + TCount'.
 	self assertEmpty: self breaks
+]
+
+{ #category : 'tests - traits' }
+BrkComparisonTest >> testTraitConflictWithAMethodBehindASecondName [
+	"The class gets `reset` from `count`. Pharo still sees that TClock has a `reset` of its own."
+
+	self conflictWhenUsing: 'TCount' andNow: 'TCount + (TClock @ {#reset->#time})'.
+	self assertOneBreak:
+		'`Counter>>#reset` now only signals an error, because the traits `TCount` and `TClock` each have a method of that name'
 ]
 
 { #category : 'tests - traits' }

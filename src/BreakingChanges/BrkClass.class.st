@@ -124,16 +124,6 @@ BrkClass >> compositionOnClassSide: aBoolean [
 ]
 
 { #category : 'lookup' }
-BrkClass >> conflictOf: aSelector among: associations [
-	"The method that signals an error, when the traits have different methods of this name. The same method can also come twice, through two traits that use a third one. That is no conflict."
-
-	| own |
-	own := associations reject: [ :each | each key hasAlias: aSelector ].
-	(own collect: [ :each | each value name ] as: Set) size < 2 ifTrue: [ ^ nil ].
-	^ own first value conflictIn: self between: (own collect: [ :each | each key traitName ])
-]
-
-{ #category : 'lookup' }
 BrkClass >> conflictsOnClassSide: aBoolean [
 	"The methods that only signal an error, because my traits do not agree. A trait can also give me a conflict of its own."
 
@@ -208,10 +198,11 @@ BrkClass >> lookup: aSelector classSide: aBoolean [
 ]
 
 { #category : 'lookup' }
-BrkClass >> methodOf: aTraitUse named: aSelector classSide: aBoolean [
+BrkClass >> methodFinderOnClassSide: aBoolean [
+	"For my composition, which knows only names. A trait of another project has no methods here."
 
-	^ (aTraitUse originalOf: aSelector) ifNotNil: [ :original |
-		  (version definedClassNamed: aTraitUse traitName) ifNotNil: [ :trait | trait lookup: original classSide: aBoolean ] ]
+	^ [ :traitName :selector |
+	  (version definedClassNamed: traitName) ifNotNil: [ :trait | trait lookup: selector classSide: aBoolean ] ]
 ]
 
 { #category : 'accessing' }
@@ -278,7 +269,7 @@ BrkClass >> readTraitsOf: aClassDefinition [
 
 	composition := BrkTraitComposition from: aClassDefinition traitCompositionString.
 	classComposition := BrkTraitComposition from: aClassDefinition classTraitCompositionString.
-	classComposition isEmpty ifTrue: [ classComposition := BrkTraitComposition of: composition traitNames ]
+	classComposition isEmpty ifTrue: [ classComposition := composition onClassSide ]
 ]
 
 { #category : 'initialization' }
@@ -308,31 +299,32 @@ BrkClass >> superclassName [
 ]
 
 { #category : 'lookup' }
-BrkClass >> traitMethod: aSelector classSide: aBoolean [
-	"The method that I get from my traits, chosen as Pharo does, or nil. A method with code goes before one that only asks for it."
+BrkClass >> takenMethod: aSelector classSide: aBoolean [
+	"The method that comes first in my traits, with the name of its trait, or nil."
 
-	| found written |
-	found := (self compositionOnClassSide: aBoolean) uses
-		         collect: [ :each | each -> (self methodOf: each named: aSelector classSide: aBoolean) ]
-		         thenReject: [ :each | each value isNil ].
-	found ifEmpty: [ ^ nil ].
-	written := found reject: [ :each | each value isRequired ].
-	written ifEmpty: [ ^ found first value ].
-	^ written
-		  detect: [ :each | each key isPreferred ]
-		  ifFound: [ :each | each value ]
-		  ifNone: [ (self conflictOf: aSelector among: written) ifNil: [ written first value ] ]
+	^ (self compositionOnClassSide: aBoolean) methodNamed: aSelector from: (self methodFinderOnClassSide: aBoolean)
+]
+
+{ #category : 'lookup' }
+BrkClass >> traitMethod: aSelector classSide: aBoolean [
+	"The method that I get from my traits, chosen as Pharo does, or nil. When the traits do not agree, it is a method that signals an error."
+
+	| taken conflicts |
+	taken := (self takenMethod: aSelector classSide: aBoolean) ifNil: [ ^ nil ].
+	conflicts := (self compositionOnClassSide: aBoolean) conflictsNamed: aSelector from: (self methodFinderOnClassSide: aBoolean).
+	conflicts ifEmpty: [ ^ taken method ].
+	^ taken method conflictNamed: aSelector in: self between: (conflicts collect: [ :each | each traitName ])
 ]
 
 { #category : 'accessing' }
 BrkClass >> traitSelectorsOnClassSide: aBoolean [
 
-	| selectors |
-	selectors := Set new.
-	(self compositionOnClassSide: aBoolean) uses do: [ :each |
-			selectors addAll: each aliasNames.
-			(version definedClassNamed: each traitName) ifNotNil: [ :trait | selectors addAll: (trait allSelectorsOnClassSide: aBoolean) ] ].
-	^ selectors select: [ :each | (self traitMethod: each classSide: aBoolean) isNotNil ]
+	| traits selectors |
+	traits := self compositionOnClassSide: aBoolean.
+	selectors := traits aliasNames asSet.
+	traits traitNames do: [ :each |
+		(version definedClassNamed: each) ifNotNil: [ :trait | selectors addAll: (trait allSelectorsOnClassSide: aBoolean) ] ].
+	^ selectors select: [ :each | (self takenMethod: each classSide: aBoolean) isNotNil ]
 ]
 
 { #category : 'accessing' }

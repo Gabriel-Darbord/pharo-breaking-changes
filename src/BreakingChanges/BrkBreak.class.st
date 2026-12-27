@@ -114,6 +114,13 @@ BrkBreak >> isPublic [
 	^ visibility isNil or: [ visibility isPublic ]
 ]
 
+{ #category : 'proofs' }
+BrkBreak >> isShownBy: aSnippet [
+	"The snippet ran alone with both versions."
+
+	^ aSnippet showsBreak and: [ self acceptsMessage: aSnippet message of: aSnippet ]
+]
+
 { #category : 'accessing' }
 BrkBreak >> kind [
 	"A short name for the JSON answer and for the file of the project."

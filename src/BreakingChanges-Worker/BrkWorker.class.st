@@ -182,11 +182,19 @@ BrkWorker >> loadedPackageNames [
 ]
 
 { #category : 'private' }
-BrkWorker >> nameOf: aCompiledMethod [
+BrkWorker >> nameOf: aContext [
+	"`Counter(Bag)>>#add:`: the class of the object that runs the method, and the class that has the method."
 
-	^ '{1}>>#{2}' format: {
-			  aCompiledMethod methodClass name.
-			  aCompiledMethod selector }
+	| receiver writer pattern |
+	receiver := (aContext objectClass: aContext receiver) name asString.
+	writer := aContext method method methodClass name asString.
+	pattern := receiver = writer
+		           ifTrue: [ '{2}>>#{3}' ]
+		           ifFalse: [ '{1}({2})>>#{3}' ].
+	^ pattern format: {
+			  receiver.
+			  writer.
+			  aContext method method selector }
 ]
 
 { #category : 'private' }
@@ -342,13 +350,13 @@ BrkWorker >> selectorsOf: aBehavior [
 
 { #category : 'private' }
 BrkWorker >> stackOf: anError [
-	"The methods closest to the error, the innermost first."
+	"The calls closest to the error, the innermost first."
 
 	| stack context |
 	stack := OrderedCollection new.
 	context := anError signalerContext.
 	[ context isNil or: [ stack size = 25 ] ] whileFalse: [
-			stack add: (self nameOf: context method method).
+			stack add: (self nameOf: context).
 			context := context sender ].
 	^ stack asArray
 ]

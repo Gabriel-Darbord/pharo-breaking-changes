@@ -30,7 +30,7 @@ BrkProver >> confirm: aBreak with: snippets [
 
 	snippets do: [ :each |
 			self run: each.
-			(each showsBreak and: [ aBreak acceptsMessage: each message of: each ]) ifTrue: [ ^ aBreak proveWith: each ] ].
+			(aBreak isShownBy: each) ifTrue: [ ^ aBreak proveWith: each ] ].
 	aBreak verdict: #possible
 ]
 

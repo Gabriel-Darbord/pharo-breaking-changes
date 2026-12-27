@@ -53,14 +53,24 @@ BrkClassBreak >> does: aString sayThatNobodyWrote: aMethod [
 
 { #category : 'private' }
 BrkClassBreak >> isReceiver: aClassName [
+	"The class itself, one that inherits from it, or one that uses it as a trait."
 
 	| class |
 	(aClassName = oldClass name or: [ newClass isNotNil and: [ aClassName = newClass name ] ]) ifTrue: [ ^ true ].
 	class := comparison old definedClassNamed: aClassName.
-	class ifNil: [ class := self class environment classNamed: aClassName ].
-	^ class isNotNil and: [
-			  (class allSuperclasses anySatisfy: [ :each | each name = oldClass name ]) or: [
-				  class allTraits anySatisfy: [ :each | each name = oldClass name ] ] ]
+	class ifNil: [ ^ self isReceiverInPharo: aClassName ].
+	^ (class withSuperclasses anySatisfy: [ :each |
+		   each name = oldClass name or: [ each allTraits anySatisfy: [ :trait | trait name = oldClass name ] ] ]) or: [
+		  self isReceiverInPharo: class allSuperclassNames last ]
+]
+
+{ #category : 'private' }
+BrkClassBreak >> isReceiverInPharo: aClassName [
+	"The old version can add methods to a class of Pharo."
+
+	| class |
+	class := self class environment classNamed: (aClassName ifNil: [ ^ false ]).
+	^ class isNotNil and: [ class withAllSuperclasses , class allTraits asArray anySatisfy: [ :each | each name = oldClass name ] ]
 ]
 
 { #category : 'accessing' }

@@ -256,11 +256,12 @@ BrkComparison >> compareTraitMethodsOf: anOldClass with: aNewClass [
 			(anOldClass traitSelectorsOnClassSide: side) asArray sorted
 				select: [ :each |
 						(anOldClass localMethod: each classSide: side) isNil and: [
-								self
-									isTraitMethod: each
-									onClassSide: side
-									leftOutOf: aNewClass
-									from: anOldClass ] ]
+								(anOldClass traitMethod: each classSide: side) isConflict not and: [
+										self
+											isTraitMethod: each
+											onClassSide: side
+											leftOutOf: aNewClass
+											from: anOldClass ] ] ]
 				thenDo: [ :each |
 						self
 							compareTraitMethod: ((anOldClass traitMethod: each classSide: side) named: each in: anOldClass)
@@ -395,14 +396,12 @@ BrkComparison >> isStillThere: aClassName [
 BrkComparison >> isTraitMethod: aSelector onClassSide: aBoolean leftOutOf: aNewClass from: anOldClass [
 	"The trait still has the method, and the class does not get it from there."
 
-	| use original trait |
-	use := (anOldClass compositionOnClassSide: aBoolean) uses detect: [ :each |
-		       (anOldClass methodOf: each named: aSelector classSide: aBoolean) isNotNil ].
-	original := use originalOf: aSelector.
-	trait := new definedClassNamed: use traitName.
+	| taken trait |
+	taken := anOldClass takenMethod: aSelector classSide: aBoolean.
+	trait := new definedClassNamed: taken traitName.
 	^ trait isNotNil and: [
-			  (trait lookup: original classSide: aBoolean) isNotNil and: [
-					  (original ~= aSelector or: [ self usesTrait: use traitName in: aNewClass ]) and: [
+			  (trait lookup: taken selector classSide: aBoolean) isNotNil and: [
+					  (taken selector ~= aSelector or: [ self usesTrait: taken traitName in: aNewClass ]) and: [
 						  (aNewClass traitMethod: aSelector classSide: aBoolean) isNil ] ] ]
 ]
 

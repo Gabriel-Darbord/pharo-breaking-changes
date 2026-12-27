@@ -1,34 +1,25 @@
 "
-I am the traits of one side of a class, read from the text in its Tonel file. A class gets all methods of a trait, except those that `-` leaves out. It gets some of them under a second name with `@`.
+I am the traits of one side of a class, read from the text in its Tonel file. My subclasses are the parts of the text: one trait, a sum, and what `-` and `@` change. I am the composition without a trait.
 
-	(BrkTraitComposition from: 'TCount + (TReset - {#reset})') traitNames ""#( TCount TReset )""
+I have the same form as the objects of Pharo, because the form decides which method the class gets. In `TCount + (TClock - {#reset})`, two methods of the same name are a conflict. In `TCount + TClock - {#reset}`, Pharo takes the method of the first trait and sees no conflict.
+
+I know only names. Who asks me for a method gives a block that finds the method of a trait:
+
+	(BrkTraitComposition from: 'TCount @ {#size->#count}')
+		methodNamed: #size
+		from: [ :traitName :selector | (version classNamed: traitName) lookup: selector classSide: false ]
+
 "
 Class {
 	#name : 'BrkTraitComposition',
 	#superclass : 'Object',
-	#instVars : [
-		'uses'
-	],
 	#category : 'BreakingChanges-Model',
 	#package : 'BreakingChanges',
 	#tag : 'Model'
 }
 
-{ #category : 'instance creation' }
-BrkTraitComposition class >> from: aString [
-
-	^ self new readFrom: aString
-]
-
-{ #category : 'instance creation' }
-BrkTraitComposition class >> of: traitNames [
-	"All the methods of these traits."
-
-	^ self new setUses: (traitNames collect: [ :each | BrkTraitUse of: each ])
-]
-
-{ #category : 'reading' }
-BrkTraitComposition >> aliasesIn: aNode [
+{ #category : 'private' }
+BrkTraitComposition class >> aliasesIn: aNode [
 	"`{ #newName -> #nameInTheTrait }`"
 
 	^ aNode allChildren
@@ -37,39 +28,42 @@ BrkTraitComposition >> aliasesIn: aNode [
 		  thenCollect: [ :each | each receiver value asSymbol -> each arguments first value asSymbol ]
 ]
 
-{ #category : 'initialization' }
-BrkTraitComposition >> initialize [
+{ #category : 'instance creation' }
+BrkTraitComposition class >> from: aString [
+	"The text of a Tonel file, such as `TCount + (TReset - {#reset})`, or nil."
 
-	super initialize.
-	uses := #(  )
+	aString isEmptyOrNil ifTrue: [ ^ self new ].
+	^ self read: (OCParser parseFaultyExpression: aString)
 ]
 
-{ #category : 'testing' }
-BrkTraitComposition >> isEmpty [
+{ #category : 'private' }
+BrkTraitComposition class >> read: aNode [
 
-	^ uses isEmpty
+	aNode isVariable ifTrue: [
+			^ aNode name first isUppercase
+				  ifTrue: [ BrkTraitUse of: aNode name ]
+				  ifFalse: [ self new ] ].
+	aNode isMessage ifTrue: [ ^ self readMessage: aNode ].
+	^ aNode children inject: self new into: [ :sum :each | sum + (self read: each) ]
 ]
 
-{ #category : 'reading' }
-BrkTraitComposition >> prefer: someUses in: moreUses [
+{ #category : 'private' }
+BrkTraitComposition class >> readMessage: aNode [
+	"`TCount classTrait` stands for the trait. What changes slots does not change the methods, but Pharo sees no conflict in it."
 
-	| names |
-	names := someUses collect: [ :each | each traitName ].
-	^ moreUses collect: [ :each |
-			  (names includes: each traitName)
-				  ifTrue: [ each asPreferred ]
-				  ifFalse: [ each ] ]
+	| composition argument |
+	composition := self read: aNode receiver.
+	aNode arguments ifEmpty: [ ^ composition ].
+	argument := aNode arguments first.
+	aNode selector = #+ ifTrue: [ ^ composition + (self read: argument) ].
+	aNode selector = #- ifTrue: [ ^ composition without: (self selectorsIn: argument) ].
+	aNode selector = #@ ifTrue: [ ^ composition withAliases: (self aliasesIn: argument) ].
+	aNode selector = #withPrecedenceOf: ifTrue: [ ^ composition withPrecedenceOf: (self read: argument) ].
+	^ composition without: #(  )
 ]
 
-{ #category : 'initialization' }
-BrkTraitComposition >> readFrom: aString [
-
-	aString isEmptyOrNil ifTrue: [ ^ self ].
-	self setUses: (self usesIn: (OCParser parseFaultyExpression: aString))
-]
-
-{ #category : 'reading' }
-BrkTraitComposition >> selectorsIn: aNode [
+{ #category : 'private' }
+BrkTraitComposition class >> selectorsIn: aNode [
 	"`#foo`, `#( foo bar )` or `{ #foo. #bar }`"
 
 	aNode isLiteralArray ifTrue: [ ^ aNode value collect: [ :each | each asSymbol ] ].
@@ -77,45 +71,81 @@ BrkTraitComposition >> selectorsIn: aNode [
 	^ aNode children flatCollect: [ :each | self selectorsIn: each ] as: Array
 ]
 
-{ #category : 'initialization' }
-BrkTraitComposition >> setUses: aCollection [
+{ #category : 'composing' }
+BrkTraitComposition >> + aComposition [
 
-	uses := aCollection
+	^ BrkTraitSequence members: self members , aComposition members
+]
+
+{ #category : 'accessing' }
+BrkTraitComposition >> aliasNames [
+	"The second names that methods get."
+
+	^ #(  )
+]
+
+{ #category : 'methods' }
+BrkTraitComposition >> conflictsNamed: aSelector from: aBlock [
+	"The methods with code that do not agree. Pharo looks for them only when the whole composition is a sum."
+
+	^ #(  )
+]
+
+{ #category : 'testing' }
+BrkTraitComposition >> isEmpty [
+
+	^ self traitNames isEmpty
+]
+
+{ #category : 'accessing' }
+BrkTraitComposition >> members [
+	"The parts that a sum takes from me."
+
+	^ #(  )
+]
+
+{ #category : 'methods' }
+BrkTraitComposition >> methodNamed: aSelector from: aBlock [
+	"The method that a class takes from me, as a `BrkTraitMethod`, or nil."
+
+	^ nil
+]
+
+{ #category : 'accessing' }
+BrkTraitComposition >> onClassSide [
+	"What the class side gets when nobody wrote it: the class sides of the same traits, with all their methods."
+
+	^ self
+]
+
+{ #category : 'methods' }
+BrkTraitComposition >> ownMethodsNamed: aSelector from: aBlock [
+	"What Pharo compares to find a conflict: the methods that my traits have under this name. It does not look at second names."
+
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 BrkTraitComposition >> traitNames [
 
-	^ uses collect: [ :each | each traitName ] as: Array
+	^ #(  )
 ]
 
-{ #category : 'accessing' }
-BrkTraitComposition >> uses [
+{ #category : 'composing' }
+BrkTraitComposition >> withAliases: associations [
+	"Each one goes from the new name to the name in the trait."
 
-	^ uses
+	^ BrkTraitAliases on: self aliases: associations asDictionary
 ]
 
-{ #category : 'reading' }
-BrkTraitComposition >> uses: someUses after: aMessageNode [
-	"A message that I do not know changes nothing about the names."
+{ #category : 'composing' }
+BrkTraitComposition >> withPrecedenceOf: aComposition [
 
-	| argument |
-	aMessageNode arguments ifEmpty: [ ^ someUses ].
-	argument := aMessageNode arguments first.
-	aMessageNode selector = #+ ifTrue: [ ^ someUses , (self usesIn: argument) ].
-	aMessageNode selector = #- ifTrue: [ ^ someUses collect: [ :each | each without: (self selectorsIn: argument) ] ].
-	aMessageNode selector = #@ ifTrue: [ ^ someUses collect: [ :each | each withAliases: (self aliasesIn: argument) ] ].
-	aMessageNode selector = #withPrecedenceOf: ifTrue: [ ^ self prefer: (self usesIn: argument) in: someUses ].
-	^ someUses
+	^ BrkTraitSequence members: self members preferred: aComposition
 ]
 
-{ #category : 'reading' }
-BrkTraitComposition >> usesIn: aNode [
+{ #category : 'composing' }
+BrkTraitComposition >> without: selectors [
 
-	aNode isVariable ifTrue: [
-			^ aNode name first isUppercase
-				  ifTrue: [ { (BrkTraitUse of: aNode name) } ]
-				  ifFalse: [ #(  ) ] ].
-	aNode isMessage ifFalse: [ ^ aNode children flatCollect: [ :each | self usesIn: each ] as: Array ].
-	^ self uses: (self usesIn: aNode receiver) after: aNode
+	^ BrkTraitExclusion on: self excluded: selectors
 ]

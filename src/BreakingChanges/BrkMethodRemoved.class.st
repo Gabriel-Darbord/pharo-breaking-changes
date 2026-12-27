@@ -56,6 +56,12 @@ BrkMethodRemoved >> explains: aTestResult [
 		  self does: aTestResult message sayThatNobodyWrote: method ]
 ]
 
+{ #category : 'testing' }
+BrkMethodRemoved >> isNamedInMessages [
+
+	^ true
+]
+
 { #category : 'accessing' }
 BrkMethodRemoved >> kind [
 

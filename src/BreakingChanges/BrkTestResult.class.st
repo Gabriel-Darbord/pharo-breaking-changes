@@ -126,11 +126,12 @@ BrkTestResult >> setDictionary: aDictionary [
 	message := aDictionary at: 'message' ifAbsent: [ '' ].
 	receiver := aDictionary at: 'receiver' ifAbsent: [ nil ].
 	selector := aDictionary at: 'selector' ifAbsent: [ nil ].
-	stack := aDictionary at: 'stack' ifAbsent: [ #(  ) ]
+	stack := (aDictionary at: 'stack' ifAbsent: [ #(  ) ]) collect: [ :each | BrkCall from: each ]
 ]
 
 { #category : 'accessing' }
 BrkTestResult >> stack [
+	"The calls that led to the error, the innermost first."
 
 	^ stack
 ]

@@ -29,7 +29,14 @@ BrkMethodAbstract >> callsFrom: aSnippetFinder [
 { #category : 'explaining' }
 BrkMethodAbstract >> explains: aTestResult [
 
-	^ (self acceptsMessage: aTestResult message) and: [ aTestResult message includesSubstring: '#' , self selector ]
+	^ self does: aTestResult message sayThatNobodyWrote: method
+]
+
+{ #category : 'testing' }
+BrkMethodAbstract >> isNamedInMessages [
+	"I call only a subclass of my own class, which has no name."
+
+	^ true
 ]
 
 { #category : 'testing' }

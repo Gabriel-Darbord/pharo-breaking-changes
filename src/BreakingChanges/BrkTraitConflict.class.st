@@ -22,19 +22,14 @@ BrkTraitConflict >> acceptsMessage: aString [
 
 { #category : 'explaining' }
 BrkTraitConflict >> explains: aTestResult [
-	"The method with the error is the one of the class that ran, so its name is on the stack."
 
-	^ (self acceptsMessage: aTestResult message) and: [ aTestResult stack anySatisfy: [ :each | self isNameOfMethod: each ] ]
+	^ (self acceptsMessage: aTestResult message) and: [ self isIn: aTestResult stack ]
 ]
 
-{ #category : 'private' }
-BrkTraitConflict >> isNameOfMethod: aString [
-	"`Counter>>#reset`, or `Counter class>>#zero`."
+{ #category : 'testing' }
+BrkTraitConflict >> isNamedInMessages [
 
-	| parts |
-	parts := '>>#' split: aString.
-	^ parts last = self selector asString and: [
-		  (parts first endsWith: ' class') = self isClassSide and: [ self isReceiver: (parts first withoutSuffix: ' class') ] ]
+	^ false
 ]
 
 { #category : 'accessing' }

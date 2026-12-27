@@ -31,6 +31,11 @@
 | `dependency-changed` | Another project comes in another version, or no longer comes, and classes or methods went away with that. |
 | `pharo-version-dropped` | The old version loads in this version of Pharo, and the new one does not. |
 
+Parentheses change what a class gets from its traits, and the tool follows Pharo in
+this. In `TCount + (TClock - {#reset})`, two methods of the same name are a conflict. In
+`TCount + TClock - {#reset}`, Pharo looks for no conflict and takes the method of the
+first trait.
+
 The tool reads only the packages of your project. When a class now leaves out a
 method of a trait that comes from Pharo or from another project, or uses such a trait
 whose methods conflict with others, only an old test can show it.
@@ -57,6 +62,12 @@ A break is **certain** when a few lines of code work with the old version and fa
 with the new one. Each run has a new process, in an image that does not hold the
 tool. The error must also be the one that the break explains: a script that
 fails for another reason proves nothing.
+
+Some errors do not say which method they come from. The error of a trait conflict is
+the same for each class, and so is the one of a block with a wrong number of
+arguments. Then the changed method must also be on the stack of the run, on an object
+of the class of the break. The same rule decides whether a break is the cause of an old
+test that fails.
 
 The code comes from a real use when there is one: a test of the old version, an
 example, a comment or the documentation. The tool takes the call, and the few

@@ -38,8 +38,26 @@ BrkMethodBreak >> isClassSide [
 
 { #category : 'explaining' }
 BrkMethodBreak >> isIn: aStack [
+	"Whether one of these calls ran my new method, on an object of my class. Another class can have a method of the same name with the same error."
 
-	^ aStack includes: method name
+	^ aStack anySatisfy: [ :each |
+			  each selector = self selector asString and: [
+				  each isClassSide = self isClassSide and: [ (self isReceiver: each receiver) and: [ self isNewMethodOf: each writer ] ] ] ]
+]
+
+{ #category : 'testing' }
+BrkMethodBreak >> isNamedInMessages [
+	"Whether the text of my error is enough to know that it is about my class and my method."
+
+	^ false
+]
+
+{ #category : 'private' }
+BrkMethodBreak >> isNewMethodOf: aClassName [
+	"The class can have the method from a trait. Then the file of the trait holds it."
+
+	^ (comparison new classNamed: aClassName) ifNil: [ false ] ifNotNil: [ :class |
+		  (class lookup: self selector classSide: self isClassSide) ifNil: [ false ] ifNotNil: [ :found | found name = newMethod name ] ]
 ]
 
 { #category : 'explaining' }
@@ -48,6 +66,13 @@ BrkMethodBreak >> isReceiverOf: aTestResult [
 
 	^ (aTestResult receiver endsWith: ' class') = self isClassSide and: [
 			  self isReceiver: (aTestResult receiver copyReplaceAll: ' class' with: '') ]
+]
+
+{ #category : 'proofs' }
+BrkMethodBreak >> isShownBy: aSnippet [
+	"My error can say nothing about the method. Then the call must be on the stack."
+
+	^ (super isShownBy: aSnippet) and: [ aSnippet isQuestion or: [ self isNamedInMessages or: [ self isIn: aSnippet newRun stack ] ] ]
 ]
 
 { #category : 'accessing' }
