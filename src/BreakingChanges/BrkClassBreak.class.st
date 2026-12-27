@@ -52,25 +52,36 @@ BrkClassBreak >> does: aString sayThatNobodyWrote: aMethod [
 ]
 
 { #category : 'private' }
-BrkClassBreak >> isReceiver: aClassName [
-	"The class itself, one that inherits from it, or one that uses it as a trait."
+BrkClassBreak >> is: aClassName kindOf: aClass in: aVersion [
 
 	| class |
-	(aClassName = oldClass name or: [ newClass isNotNil and: [ aClassName = newClass name ] ]) ifTrue: [ ^ true ].
-	class := comparison old definedClassNamed: aClassName.
-	class ifNil: [ ^ self isReceiverInPharo: aClassName ].
+	class := (aVersion definedClassNamed: aClassName) ifNil: [ ^ self isInPharo: aClassName kindOf: aClass ].
 	^ (class withSuperclasses anySatisfy: [ :each |
-		   each name = oldClass name or: [ each allTraits anySatisfy: [ :trait | trait name = oldClass name ] ] ]) or: [
-		  self isReceiverInPharo: class allSuperclassNames last ]
+		   each name = aClass name or: [ each allTraits anySatisfy: [ :trait | trait name = aClass name ] ] ]) or: [
+		  self isInPharo: class allSuperclassNames last kindOf: aClass ]
 ]
 
 { #category : 'private' }
-BrkClassBreak >> isReceiverInPharo: aClassName [
-	"The old version can add methods to a class of Pharo."
+BrkClassBreak >> isInPharo: aClassName kindOf: aClass [
+	"A version can add methods to a class of Pharo."
 
 	| class |
 	class := self class environment classNamed: (aClassName ifNil: [ ^ false ]).
-	^ class isNotNil and: [ class withAllSuperclasses , class allTraits asArray anySatisfy: [ :each | each name = oldClass name ] ]
+	^ class isNotNil and: [ class withAllSuperclasses , class allTraits asArray anySatisfy: [ :each | each name = aClass name ] ]
+]
+
+{ #category : 'private' }
+BrkClassBreak >> isReceiver: aClassName [
+	"The class itself, one that inherits from it, or one that uses it as a trait. The new version can answer an object of a class that only it has."
+
+	(aClassName = oldClass name or: [ newClass isNotNil and: [ aClassName = newClass name ] ]) ifTrue: [ ^ true ].
+	^ (self is: aClassName kindOf: oldClass in: comparison old) or: [ self isReceiverInNewVersion: aClassName ]
+]
+
+{ #category : 'private' }
+BrkClassBreak >> isReceiverInNewVersion: aClassName [
+
+	^ newClass isNotNil and: [ self is: aClassName kindOf: newClass in: comparison new ]
 ]
 
 { #category : 'accessing' }

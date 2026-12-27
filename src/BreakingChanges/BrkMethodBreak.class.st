@@ -60,6 +60,16 @@ BrkMethodBreak >> isNewMethodOf: aClassName [
 		  (class lookup: self selector classSide: self isClassSide) ifNil: [ false ] ifNotNil: [ :found | found name = newMethod name ] ]
 ]
 
+{ #category : 'private' }
+BrkMethodBreak >> isReceiverInNewVersion: aClassName [
+	"A class that was no relative of mine before, and had its own method of this name, lost that one. This says nothing about my method."
+
+	| class |
+	class := comparison old definedClassNamed: aClassName.
+	^ (class isNil or: [ (class lookup: self selector classSide: self isClassSide) isNil ]) and: [
+		  super isReceiverInNewVersion: aClassName ]
+]
+
 { #category : 'explaining' }
 BrkMethodBreak >> isReceiverOf: aTestResult [
 	"`Counter class` is the receiver of a class side method."

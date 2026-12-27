@@ -66,8 +66,8 @@ fails for another reason proves nothing.
 Some errors do not say which method they come from. The error of a trait conflict is
 the same for each class, and so is the one of a block with a wrong number of
 arguments. Then the changed method must also be on the stack of the run, on an object
-of the class of the break. The same rule decides whether a break is the cause of an old
-test that fails.
+of the class of the break, or of a class that inherits from it in one of the two
+versions. The same rule decides whether a break is the cause of an old test that fails.
 
 The code comes from a real use when there is one: a test of the old version, an
 example, a comment or the documentation. The tool takes the call, and the few

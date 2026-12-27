@@ -19,6 +19,6 @@ PltShelfTest >> testBooksDo [
 
 	| sum |
 	sum := 0.
-	PltShelf new booksDo: [ :each :index | sum := sum + (each * index) ].
+	PltShelf standard booksDo: [ :each :index | sum := sum + (each * index) ].
 	self assert: sum equals: 11
 ]

@@ -8,6 +8,12 @@ Class {
 	#package : 'Planted-Core'
 }
 
+{ #category : 'instance creation' }
+PltShelf class >> standard [
+
+	^ PltTallShelf new
+]
+
 { #category : 'enumerating' }
 PltShelf >> books [
 

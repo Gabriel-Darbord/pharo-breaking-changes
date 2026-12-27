@@ -19,6 +19,6 @@ PltShelfTest >> testBooksDo [
 
 	| sum |
 	sum := 0.
-	PltShelf new booksDo: [ :each | sum := sum + each ].
+	PltShelf standard booksDo: [ :each | sum := sum + each ].
 	self assert: sum equals: 6
 ]

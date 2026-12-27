@@ -37,7 +37,7 @@ This compares each pair, and the breaks must be exactly those of the file
 | A class variable is gone | `Bank` of `PltAccount` | `Currency` moves up. |
 | A pool is gone | `PltLimits` of `PltAccount` | `PltRates` moves up. |
 | Another exception | `PltDoor>>#open` | `PltDoor>>#close` signals a subclass of the old exception. |
-| Another number of values for a block | `PltShelf>>#booksDo:` | `PltShelf>>#booksCollect:` gives the second value with `cull:cull:`. |
+| Another number of values for a block | `PltShelf>>#booksDo:`. Its old test gets a `PltTallShelf`, a class that only the new version has. | `PltShelf>>#booksCollect:` gives the second value with `cull:cull:`. |
 | Another result | `PltCounter>>#double`, seen by its old test | `PltCounter>>#triple` computes the same in another way. |
 | A group is gone | `Extras` | `Small` stays, and loads the same through another group. |
 | A package is gone | `Planted-Old` | `Planted-Print` is now a group with this name. |

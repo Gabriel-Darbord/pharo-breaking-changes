@@ -95,6 +95,20 @@ BrkComparisonTest >> testAdded [
 ]
 
 { #category : 'tests - proofs' }
+BrkComparisonTest >> testBlockArgumentsAreShownByAnObjectOfANewClass [
+	"The old version answers a Counter where the new one answers a SmallCounter."
+
+	| message |
+	self onBoth: [ :builder | builder class: #Counter ].
+	old method: 'do: aBlock aBlock value: 1' in: #Counter.
+	new
+		method: 'do: aBlock aBlock value: 1 value: 2' in: #Counter;
+		class: #SmallCounter superclass: #Counter.
+	message := 'ArgumentsCountMismatch: This block accepts 1 argument, but was called with 2 arguments.'.
+	self assert: (self breaks first isShownBy: (self snippetFailingWith: message in: #( 'SmallCounter(Counter)>>do:' )))
+]
+
+{ #category : 'tests - proofs' }
 BrkComparisonTest >> testBlockArgumentsAreShownByTheirOwnMethod [
 	"The error only counts arguments."
 
@@ -223,6 +237,36 @@ BrkComparisonTest >> testExceptionChanged [
 ]
 
 { #category : 'tests - proofs' }
+BrkComparisonTest >> testExceptionIsShownByAnObjectOfANewClass [
+	"The old version answers a Counter where the new one answers an object of another class. OwnCounter runs a method of its own. Clock and Timer were there before and become counters, and Timer had a method of this name: a use of a Timer says nothing about Counter."
+
+	| shows |
+	self onBoth: [ :builder |
+			builder
+				class: #CounterError superclass: #Error;
+				class: #Counter ].
+	old
+		method: 'fail ^ CounterError signal: ''full''' in: #Counter;
+		class: #Clock;
+		class: #Timer;
+		method: 'fail ^ CounterError signal: ''full''' in: #Timer.
+	new
+		method: 'fail ^ NotFound signal: ''full''' in: #Counter;
+		class: #SmallCounter superclass: #Counter;
+		class: #OwnCounter superclass: #Counter;
+		method: 'fail ^ NotFound signal: ''full''' in: #OwnCounter;
+		class: #Clock superclass: #Counter;
+		class: #Timer superclass: #Counter.
+	shows := [ :call |
+		         (self breaks detect: [ :each | each subject = 'Counter>>#fail' ]) isShownBy:
+			         (self snippetFailingWith: 'NotFound: full' in: { call }) ].
+	self assert: (shows value: 'SmallCounter(Counter)>>fail').
+	self assert: (shows value: 'Clock(Counter)>>fail').
+	self deny: (shows value: 'OwnCounter>>fail').
+	self deny: (shows value: 'Timer(Counter)>>fail')
+]
+
+{ #category : 'tests - proofs' }
 BrkComparisonTest >> testExceptionIsShownByItsOwnMethod [
 
 	| break |
@@ -347,6 +391,27 @@ BrkComparisonTest >> testMethodRemovedAboveAnAbstractOneIsAsked [
 					  ('outcome' -> 'error').
 					  ('exception' -> 'SubclassResponsibility').
 					  ('message' -> 'CounterBag had the subclass responsibility to implement #do:') } asDictionary))
+]
+
+{ #category : 'tests - methods' }
+BrkComparisonTest >> testMethodRemovedExplainsAnObjectOfANewClass [
+	"Clock is new too, and has nothing to do with Counter."
+
+	| explains |
+	self onBoth: [ :builder | builder class: #Counter ].
+	old method: 'reset ^ 0' in: #Counter.
+	new
+		class: #SmallCounter superclass: #Counter;
+		class: #Clock.
+	explains := [ :className |
+		            self breaks first explains: (BrkTestResult from: {
+					             ('test' -> 'CounterTest>>#testReset').
+					             ('outcome' -> 'error').
+					             ('message' -> 'the message was not understood').
+					             ('receiver' -> className).
+					             ('selector' -> 'reset') } asDictionary) ].
+	self assert: (explains value: 'SmallCounter').
+	self deny: (explains value: 'Clock')
 ]
 
 { #category : 'tests - variables' }
