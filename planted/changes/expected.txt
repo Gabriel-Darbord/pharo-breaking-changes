@@ -1,0 +1,32 @@
+ancestor-lost | PltLabel | certain | public
+ancestor-lost | PltQueue | certain | public
+baseline-group-reduced | All Planted-Tools | certain | public
+baseline-group-removed | Extras | certain | public
+baseline-package-removed | Planted-Old | certain | public
+behaviour | PltCounterTest>>#testDouble |  | 
+block-arguments-changed | PltShelf>>#booksDo: | certain | public
+class-removed | PltBox | certain | public
+class-removed | PltClock | certain | public
+class-slot-removed | PltAccount class registry | certain | public
+class-variable-removed | PltAccount Bank | certain | public
+dependency-changed | TinyLogger | certain | public
+exception-changed | PltDoor>>#open | certain | public
+message-required | PltBinMock>>#open | possible | public
+method-abstract | PltShape>>#corners | certain | public
+method-abstract | PltShape>>#perimeter | possible | public
+method-removed | Integer>>#asPltCounter | certain | public
+method-removed | PltBadge>>#heading | certain | public
+method-removed | PltBadge>>#subtitle | certain | public
+method-removed | PltCounter class>>#startingAt: | certain | public
+method-removed | PltCounter>>#addOne | certain | public
+method-removed | PltCounter>>#forget | certain | internal
+method-removed | PltCounter>>#initializeAt: | certain | internal
+method-removed | PltCounter>>#printOn: | harmless | public
+method-removed | PltCounter>>#reset | certain | public
+method-removed | PltHeap>>#do: | certain | public
+method-removed | PltHeap>>#isEmpty | harmless | public
+pool-removed | PltAccount PltLimits | certain | public
+slot-removed | PltAccount owner | certain | public
+slot-removed | PltAccount secret | certain | internal
+trait-conflict | PltBanner>>#title | certain | public
+type-changed | PltColored | certain | public
