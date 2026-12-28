@@ -62,6 +62,16 @@ BrkCloneFolder >> endingOf: aName [
 	^ ending contents trimBoth ifEmpty: [ nil ]
 ]
 
+{ #category : 'accessing' }
+BrkCloneFolder >> hasVersions: aName [
+
+	^ (LibC system: (String streamContents: [ :stream |
+		    stream
+			    nextPutAll: 'git -C ';
+			    nextPutAll: (self quote: (folder / aName) fullName);
+			    nextPutAll: ' tag 2> /dev/null | grep -Eq "^v?[0-9]+(\.[0-9]+)+$"' ])) = 0
+]
+
 { #category : 'private' }
 BrkCloneFolder >> markOf: aName [
 
@@ -90,14 +100,14 @@ BrkCloneFolder >> refresh: aName [
 
 { #category : 'private' }
 BrkCloneFolder >> script [
-	"Only the image that makes the folder of the mark works. A clone gets its name when it is complete, so that nobody reads half of it. GitHub asks for a name when there is no such repository. The user could have a password for it, but the answer must be the one that everybody gets."
+	"Only the image that makes the folder of the mark works. A clone gets its name when it is complete, so that nobody reads half of it. GitHub asks for a name when there is no such repository. The user could have a password for it, but the answer must be the one that everybody gets. An empty repository has no default branch to find, and this is no problem."
 
 	^ 'export GIT_TERMINAL_PROMPT=0
 quiet() { git -c credential.helper= "$@" >> "$mark/log" 2>&1; }
 refresh() {
 	if [ -d "$clone/.git" ]; then
 		quiet -C "$clone" fetch --force --tags --prune --prune-tags origin || return 1
-		quiet -C "$clone" rev-parse --verify origin/HEAD || quiet -C "$clone" remote set-head origin --auto
+		quiet -C "$clone" rev-parse --verify origin/HEAD || quiet -C "$clone" remote set-head origin --auto || true
 	else
 		rm -rf "$mark/clone"
 		quiet clone "https://github.com/$name.git" "$mark/clone" || return 1

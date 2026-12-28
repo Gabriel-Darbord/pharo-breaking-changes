@@ -1,12 +1,13 @@
 "
-I am the command `ready` of the script `bin/breaking-changes`. I say whether the new version selection of Metacello can resolve a project.
+I am the command `ready` of the script `bin/breaking-changes`. I say whether the new version selection of Metacello can resolve a project, or each project of a list.
 
 My exit status is
-- 0 when the project resolves;
-- 1 when it does not;
+- 0 when the project resolves, or when the list was checked;
+- 1 when the project does not resolve;
 - 2 when I cannot say.
 
 	(BrkReadyCommandLine with: #( 'moosetechnology/Moose' 'v13.0.0' )) project
+
 "
 Class {
 	#name : 'BrkReadyCommandLine',
@@ -14,6 +15,15 @@ Class {
 	#category : 'BreakingChanges-CommandLine',
 	#package : 'BreakingChanges-CommandLine'
 }
+
+{ #category : 'private' }
+BrkReadyCommandLine >> catalogAt: aPlace [
+	"The options of one project say nothing about many."
+
+	(arguments isEmpty and: [ #( 'baseline' 'groups' ) noneSatisfy: [ :each | options includesKey: each ] ]) ifFalse: [
+		BrkError signal: '--catalog takes the place of the project, its version, --baseline and --groups' ].
+	^ BrkCatalog readFrom: (self contentsOf: aPlace)
+]
 
 { #category : 'private' }
 BrkReadyCommandLine >> check [
@@ -25,6 +35,30 @@ BrkReadyCommandLine >> check [
 	check jobs: (self numberOf: 'jobs' ifNone: 3).
 	check seconds: (self numberOf: 'seconds' ifNone: 300).
 	^ check
+]
+
+{ #category : 'private' }
+BrkReadyCommandLine >> contentsOf: aPlace [
+	"A file, or an address."
+
+	| file run |
+	(aPlace matchesRegex: 'https?\://.*') ifFalse: [
+		file := (self baseFolder resolveString: aPlace) canonicalize.
+		file isFile ifFalse: [ BrkError signal: 'There is no file ' , file fullName ].
+		^ file contents ].
+	file := self work ensureCreateDirectory / 'catalog.txt'.
+	run := (BrkCommand
+		        arguments: {
+			        'curl'.
+			        '-fsSL'.
+			        '-o'.
+			        file fullName.
+			        aPlace }
+		        in: self work)
+		       seconds: 60;
+		       run.
+	run status = 0 ifFalse: [ BrkError signal: 'The list cannot be read at ' , aPlace , ': ' , run log ].
+	^ file contents
 ]
 
 { #category : 'private' }
@@ -42,14 +76,14 @@ BrkReadyCommandLine >> numberOf: anOption ifNone: anInteger [
 { #category : 'accessing' }
 BrkReadyCommandLine >> optionNames [
 
-	^ #( 'baseline' 'groups' 'seconds' 'output' 'from' 'local' 'work' )
+	^ #( 'catalog' 'jobs' 'baseline' 'groups' 'seconds' 'output' 'from' 'local' 'work' )
 ]
 
 { #category : 'accessing' }
 BrkReadyCommandLine >> project [
 
 	| project |
-	arguments ifEmpty: [ BrkError signal: 'Name a project, such as moosetechnology/Moose' ].
+	arguments ifEmpty: [ BrkError signal: 'Name a project, such as moosetechnology/Moose, or give a --catalog' ].
 	project := BrkReadyProject named: arguments first.
 	project version: (arguments at: 2 ifAbsent: [ nil ]).
 	options at: 'baseline' ifPresent: [ :name | project baselineName: (name withoutPrefix: 'BaselineOf') ].
@@ -61,10 +95,28 @@ BrkReadyCommandLine >> project [
 BrkReadyCommandLine >> run [
 
 	| project |
+	options at: 'catalog' ifPresent: [ :place | ^ self runCatalog: place ].
 	project := self project.
 	self check run: { project }.
 	self write: (BrkReadyProjectPage for: project) and: { project }.
 	^ self statusOf: project
+]
+
+{ #category : 'running' }
+BrkReadyCommandLine >> runCatalog: aPlace [
+	"A project that is not ready is an answer, and not a failure of the check."
+
+	| catalog check |
+	catalog := self catalogAt: aPlace.
+	check := self check.
+	catalog runWith: check.
+	self
+		write: ((BrkCatalogPage for: catalog)
+			 source: aPlace;
+			 pharo: check pharo;
+			 yourself)
+		and: catalog projects.
+	^ 0
 ]
 
 { #category : 'answer' }

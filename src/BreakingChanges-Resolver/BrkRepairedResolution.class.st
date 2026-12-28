@@ -18,7 +18,8 @@ Class {
 		'resolution',
 		'faults',
 		'first',
-		'left'
+		'left',
+		'tried'
 	],
 	#category : 'BreakingChanges-Resolver',
 	#package : 'BreakingChanges-Resolver'
@@ -42,6 +43,22 @@ BrkRepairedResolution >> faults [
 	"In the order that I found them: what lies deeper comes later."
 
 	^ faults
+]
+
+{ #category : 'converting' }
+BrkRepairedResolution >> faultsAsJSON [
+	"A version that I only planned does not exist. What its baseline must change is for the first version of the repository."
+
+	| planned |
+	planned := self repairs select: [ :each | each version isNil ] thenCollect: [ :each | each repository ].
+	^ faults
+		  collect: [ :fault |
+			  | json |
+			  json := fault asJSON.
+			  json at: 'left' put: (left includes: fault).
+			  (json at: 'repairs') do: [ :each | (planned includes: (each at: 'repository')) ifTrue: [ each at: 'version' put: nil ] ].
+			  json ]
+		  as: Array
 ]
 
 { #category : 'accessing' }
@@ -115,6 +132,7 @@ BrkRepairedResolution >> resolve [
 	| environment |
 	environment := self class environment.
 	source repairs: self repairs.
+	tried addAll: self repairs.
 	resolution := ((environment at: #MetacelloMaxVSResolver) source: source)
 		              registry: (environment at: #MetacelloProjectRegistry) new;
 		              resolve: root project: project loads: groups.
@@ -141,7 +159,7 @@ BrkRepairedResolution >> run [
 	rounds := 0.
 	[
 		self resolve.
-		found := (BrkRepairFinder for: resolution source: source repairs: self repairs) faults.
+		found := (BrkRepairFinder for: resolution source: source repairs: self tried) faults.
 		rounds := rounds + 1.
 		(self learn: found) and: [ rounds < self limit ] ] whileTrue.
 	left := faults select: [ :each | found anySatisfy: [ :other | other key = each key ] ]
@@ -155,5 +173,13 @@ BrkRepairedResolution >> setRoot: aDescription project: aProjectName source: aRe
 	source := aRepairedSource.
 	groups := #(  ).
 	faults := OrderedCollection new.
+	tried := Set new.
 	left := #(  )
+]
+
+{ #category : 'accessing' }
+BrkRepairedResolution >> tried [
+	"All the repairs of the rounds before, also those that did not help."
+
+	^ tried
 ]

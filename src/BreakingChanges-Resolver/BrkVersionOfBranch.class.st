@@ -22,6 +22,19 @@ BrkVersionOfBranch class >> in: aRepository at: aVersion from: aBranchName [
 		  yourself
 ]
 
+{ #category : 'testing' }
+BrkVersionOfBranch >> changesSameAs: aRepair [
+	"Another repair of the same version is chosen when I did not help."
+
+	^ repository = aRepair repository and: [ version = aRepair version ]
+]
+
+{ #category : 'testing' }
+BrkVersionOfBranch >> publishesBranchOf: aRepository at: aVersionName [
+
+	^ repository = aRepository and: [ version = aVersionName ]
+]
+
 { #category : 'initialization' }
 BrkVersionOfBranch >> setBranch: aBranchName [
 

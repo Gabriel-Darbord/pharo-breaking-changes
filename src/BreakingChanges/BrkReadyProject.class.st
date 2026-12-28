@@ -74,8 +74,8 @@ BrkReadyProject >> askedNames [
 	"The repositories that my baselines name, in small letters."
 
 	| regex |
-	version ifNil: [ ^ #(  ) ].
-	regex := 'github://([^/'':]+/[^/'':]+)' asRegex.
+	(clone isNil or: [ version isNil or: [ problem isNotNil ] ]) ifTrue: [ ^ #(  ) ].
+	regex := 'github\://([^/'':]+/[^/'':]+)' asRegex.
 	^ ((clone linesWith: #( 'github://' ) at: self ref in: #( '*BaselineOf*' )) flatCollect: [ :line |
 		   (regex matchesIn: line third) collect: [ :each | (each allButFirst: 'github://' size) asLowercase ] ]) asSet
 ]

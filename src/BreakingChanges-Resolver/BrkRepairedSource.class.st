@@ -12,7 +12,8 @@ Class {
 	#instVars : [
 		'source',
 		'clones',
-		'repairs'
+		'repairs',
+		'opened'
 	],
 	#category : 'BreakingChanges-Resolver',
 	#package : 'BreakingChanges-Resolver'
@@ -58,9 +59,36 @@ BrkRepairedSource >> definitionsOf: aProjectName in: aRepository at: aVersion [
 ]
 
 { #category : 'accessing' }
+BrkRepairedSource >> description: aDescription withVersion: aName [
+	"`github://o/b:main/src` and `github://o/b/src` become `github://o/b:v1.0.0/src`."
+
+	| parts |
+	parts := '/' split: (aDescription allButFirst: 'github://' size).
+	^ String streamContents: [ :stream |
+		  stream
+			  nextPutAll: 'github://';
+			  nextPutAll: parts first;
+			  nextPut: $/;
+			  nextPutAll: (parts second copyUpTo: $:);
+			  nextPut: $:;
+			  nextPutAll: aName.
+		  (parts allButFirst: 2) do: [ :each |
+			  stream
+				  nextPut: $/;
+				  nextPutAll: each ] ]
+]
+
+{ #category : 'accessing' }
 BrkRepairedSource >> does: aBranchName of: aRepository follow: aVersion [
 
 	^ clones does: aBranchName of: (self nameIn: aRepository) follow: aVersion printString
+]
+
+{ #category : 'accessing' }
+BrkRepairedSource >> hasVersions: aName [
+	"Whether the clone has some, also when the resolver does not see them."
+
+	^ clones hasVersions: aName
 ]
 
 { #category : 'accessing' }
@@ -72,6 +100,18 @@ BrkRepairedSource >> nameIn: aDescription [
 	parts := '/' split: (aDescription allButFirst: 'github://' size).
 	parts size < 2 ifTrue: [ ^ nil ].
 	^ parts first , '/' , (parts second copyUpTo: $:)
+]
+
+{ #category : 'private' }
+BrkRepairedSource >> open: aDescription of: aName [
+	"Iceberg opens a repository at the branch `master` when the address names no version, and fails when there is no such branch. An address that names no version is a fault that the resolver must tell, so I open the repository at its default branch before. The address keeps its folder, because Iceberg takes the one of the first address."
+
+	(opened includes: aName) ifTrue: [ ^ self ].
+	opened add: aName.
+	(('/' split: aDescription) at: 4) = (aName copyAfter: $/) ifFalse: [ ^ self ].
+	[ source repositoryAt: (self description: aDescription withVersion: (clones defaultBranchOf: aName)) ]
+		on: Error
+		do: [ :error | "The resolver meets it too, and tells it." ]
 ]
 
 { #category : 'resolver' }
@@ -89,8 +129,10 @@ BrkRepairedSource >> pharoVersion: aPharoVersion [
 { #category : 'private' }
 BrkRepairedSource >> problemOf: aDescription ifPresent: aBlock [
 
-	^ (self nameIn: aDescription) ifNotNil: [ :name |
-		  (clones problemOf: name) ifNotNil: [ :problem | aBlock value: name , ': ' , problem ] ]
+	| name |
+	name := (self nameIn: aDescription) ifNil: [ ^ self ].
+	(clones problemOf: name) ifNotNil: [ :problem | ^ aBlock value: ('{1}: {2}' format: { name. problem }) ].
+	self open: aDescription of: name
 ]
 
 { #category : 'accessing' }
@@ -125,7 +167,8 @@ BrkRepairedSource >> setSource: aRepositorySource clones: aCloneFolder [
 
 	source := aRepositorySource.
 	clones := aCloneFolder.
-	repairs := #(  )
+	repairs := #(  ).
+	opened := Set new
 ]
 
 { #category : 'resolver' }

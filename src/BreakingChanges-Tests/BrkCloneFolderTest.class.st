@@ -64,6 +64,26 @@ BrkCloneFolderTest >> testBringsNewVersions [
 ]
 
 { #category : 'tests' }
+BrkCloneFolderTest >> testReadsAnEmptyRepositoryAgain [
+	"Its clone has no default branch. This was a problem for all runs but the first one."
+
+	self git: #( 'init' '--quiet' '--bare' 'empty' ).
+	self git: #( 'clone' '--quiet' 'empty' 'clones/o/b' ).
+	self assert: (self clones problemOf: 'o/b') isNil.
+	self assertEmpty: (BrkGitProject in: folder / 'clones' / 'o' / 'b') tags
+]
+
+{ #category : 'tests' }
+BrkCloneFolderTest >> testSaysWhetherThereAreVersions [
+
+	self clones problemOf: 'o/a'.
+	self assert: (self clones hasVersions: 'o/a').
+	self git: #( '-C' 'clones/o/a' 'tag' '--delete' 'v1.0.0' 'v2.0.0' ).
+	self git: #( '-C' 'clones/o/a' 'tag' 'v3' ).
+	self deny: (self clones hasVersions: 'o/a')
+]
+
+{ #category : 'tests' }
 BrkCloneFolderTest >> testTellsTheProblemThatAnotherImageMet [
 
 	| mark |

@@ -102,6 +102,12 @@ BrkRepair >> project: aName [
 	project := aName
 ]
 
+{ #category : 'testing' }
+BrkRepair >> publishesBranchOf: aRepository at: aVersionName [
+
+	^ false
+]
+
 { #category : 'accessing' }
 BrkRepair >> repository [
 

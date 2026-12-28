@@ -6,6 +6,7 @@
 #   breaking-changes install --vm <pharo> --image <file.image>
 #   breaking-changes compare [<old> [<new>]] [options]
 #   breaking-changes ready <owner/name> [<version>] [options]
+#   breaking-changes ready --catalog <file or address> [options]
 #
 # docs/command-line.md describes the commands. The work is done by Pharo images:
 # this script installs them, and starts the one that holds the tool.
@@ -70,6 +71,17 @@ breaking-changes ready <owner/name> [<version>] [options]
     --output <folder>       write the page and the JSON answer there
 
 The status is 0 when it resolves, 1 when it does not, and 2 when nobody can say.
+
+breaking-changes ready --catalog <file or address> [options]
+    The same for each project of a list, and the repairs that help the most
+    projects first. The list has one `owner/name [version]` on each line, or it is
+    the JSON of pharo-catalog.
+
+    --jobs <n>              how many at the same time, such as 3
+    --seconds <n>           the time limit for each project
+    --output <folder>       write the report and the JSON answers there
+
+The status is 0 when the list was checked, and 2 when it could not be.
 TEXT
 }
 

@@ -31,10 +31,7 @@ BrkResolverWorker >> answerFor: aRepairedResolution [
 	^ OrderedDictionary new
 		  at: 'resolves' put: aRepairedResolution resolves;
 		  at: 'resolvesOnceRepaired' put: aRepairedResolution resolvesOnceRepaired;
-		  at: 'faults' put: (aRepairedResolution faults collect: [ :each |
-			   each asJSON
-				   at: 'left' put: (aRepairedResolution left includes: each);
-				   yourself ]) asArray;
+		  at: 'faults' put: aRepairedResolution faultsAsJSON;
 		  at: 'needs' put: aRepairedResolution needs;
 		  at: 'pharo' put: (self heldByPharo: aRepairedResolution resolution);
 		  yourself

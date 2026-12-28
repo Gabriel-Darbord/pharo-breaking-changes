@@ -44,6 +44,41 @@ This part of an answer is about XMLParser:
 The exit status is 0 when the project resolves, 1 when it does not, and 2 when the
 check could not be done.
 
+## Many projects
+
+```sh
+bin/breaking-changes ready --catalog projects.txt --output answers
+bin/breaking-changes ready --catalog https://guillep.github.io/pharo-catalog/catalog.json --output answers
+```
+
+The list is a file or an address. It has one project on each line, with its version
+when it is not the newest one:
+
+```text
+# the projects of my team
+moosetechnology/Moose v13.0.0
+pharo-contributions/XML-XMLParser
+```
+
+It can also be the JSON of [pharo-catalog](https://github.com/guillep/pharo-catalog).
+
+| Option | What it does |
+| --- | --- |
+| `--jobs <n>` | How many projects are resolved at the same time. Else 3. |
+| `--seconds <n>` | The time limit for each project. |
+
+- The projects that others need are checked first. The tool reads this in the
+  baselines.
+- Each project has a process of its own. One that fails, or that does not end, is in
+  the part *Not checked* of the report, with the reason. The others continue.
+- The report begins with the repairs. The first ones help the most projects. For the
+  same number of projects, the ones that are enough alone come first.
+- Every list of the report has a fixed order, and only the day is written. So two runs
+  on the same day give the same report, when nobody published anything between them.
+
+The exit status is 0 when the list was checked, and 2 when it could not be. A project
+that is not ready is an answer, and not a failure.
+
 ## How a repair is chosen
 
 The resolver is the one of Pharo. This tool decides no version. It reads the errors
@@ -55,7 +90,7 @@ of the resolver, and has one rule for each kind:
 | The repository has no version at all. | Publish a first one, then name it. |
 | Two baselines ask for versions with different first numbers. | Ask for the highest one everywhere. |
 | A baseline asks for a group that the chosen version does not have. | Publish the next version with this group, when an older version has it. |
-| Any other one. | A person must decide. The page says where to begin. |
+| Any other one, such as a baseline that does not run. | A person must decide. The page says where to begin. |
 
 When the default branch goes on from the newest version, and already has the repair,
 the answer is to publish it.

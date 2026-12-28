@@ -21,13 +21,22 @@ BrkRepairFinder class >> for: aResolution source: aRepairedSource repairs: aColl
 	^ self new setResolution: aResolution source: aRepairedSource repairs: aCollection
 ]
 
+{ #category : 'making' }
+BrkRepairFinder >> adviceFor: anError [
+
+	(anError kind = #invalidReference and: [
+		 (anError text includesSubstring: ' has no versions') and: [
+			 self hasUnreadVersions: ((anError text copyAfter: $') copyUpTo: $') ] ]) ifTrue: [ ^ self unreadAdvice ].
+	^ self advices at: anError kind ifAbsent: [ 'No rule knows this error. A person must decide.' ]
+]
+
 { #category : 'faults' }
 BrkRepairFinder >> advices [
 	"What a person must do about the other kinds."
 
 	^ {
 		  (#baselineFailure -> 'Repair the baseline: it does not run.').
-		  (#missingBaseline -> 'Look at the name of the baseline: this version of the repository has no such one.').
+		  (#missingBaseline -> 'Look at the name of the baseline and at its folder: Pharo does not find it in this version.').
 		  (#missingVersion -> 'Ask for a version that this repository has.').
 		  (#invalidReference -> 'Ask for a version, such as `v1.0.0`.').
 		  (#unversionedReference -> 'Ask for a version, such as `v1.0.0`.').
@@ -88,10 +97,12 @@ BrkRepairFinder >> branchIn: aDescription [
 
 { #category : 'making' }
 BrkRepairFinder >> branchOf: aCandidate has: aBlock ifNot: anotherBlock [
-	"Often the repair is already made, and only not published. That counts when the version is the newest one, and when the branch goes on from it."
+	"Often the repair is already made, and only not published. That counts when the version is the newest one, and when the branch goes on from it. When I tried the branch and the fault is still there, the branch does not have the repair."
 
 	| branch text |
 	(self newestReleaseOf: aCandidate repository ifNone: [ ^ anotherBlock value ]) = aCandidate version ifFalse: [
+		^ anotherBlock value ].
+	(repairs anySatisfy: [ :each | each publishesBranchOf: aCandidate repository at: aCandidate version printString ]) ifTrue: [
 		^ anotherBlock value ].
 	branch := source defaultBranchOf: aCandidate repository.
 	(source does: branch of: aCandidate repository follow: aCandidate version) ifFalse: [ ^ anotherBlock value ].
@@ -103,26 +114,6 @@ BrkRepairFinder >> branchOf: aCandidate has: aBlock ifNot: anotherBlock [
 	^ (aBlock value: text)
 		  ifTrue: [ BrkVersionOfBranch in: aCandidate repository at: aCandidate version printString from: branch ]
 		  ifFalse: [ anotherBlock value ]
-]
-
-{ #category : 'making' }
-BrkRepairFinder >> description: aDescription withVersion: aName [
-	"`github://o/b:main/src` and `github://o/b/src` become `github://o/b:v1.0.0/src`."
-
-	| parts |
-	parts := '/' split: (aDescription allButFirst: 'github://' size).
-	^ String streamContents: [ :stream |
-		  stream
-			  nextPutAll: 'github://';
-			  nextPutAll: parts first;
-			  nextPut: $/;
-			  nextPutAll: (parts second copyUpTo: $:);
-			  nextPut: $:;
-			  nextPutAll: aName.
-		  (parts allButFirst: 2) do: [ :each |
-			  stream
-				  nextPut: $/;
-				  nextPutAll: each ] ]
 ]
 
 { #category : 'reading' }
@@ -217,7 +208,7 @@ BrkRepairFinder >> giveGroup: anError in: aRequirement [
 
 	| subject group asking last |
 	subject := resolution subjectOf: anError.
-	group := (anError text allButFirst: 'Name not found: ' size) copyUpTo: Character space.
+	group := self groupIn: anError text.
 	(self isUser: subject) ifTrue: [ ^ self undecided: anError in: aRequirement ].
 	asking := (self requirementsAbout: subject repository) select: [ :each |
 		          (self projectOf: each asked) = subject project and: [ each asked loads includes: group ] ].
@@ -269,6 +260,22 @@ BrkRepairFinder >> giveGroup: aName to: aCandidate from: aVersion askedBy: anAsk
 					  group: aName
 					  lastWith: aVersion printString
 					  newVersion: (self versionAfter: aCandidate version) ] ]
+]
+
+{ #category : 'reading' }
+BrkRepairFinder >> groupIn: aString [
+	"The resolver has two texts for a name that a baseline does not declare."
+
+	^ (aString beginsWith: 'Name not found: ')
+		  ifTrue: [ (aString allButFirst: 'Name not found: ' size) copyUpTo: Character space ]
+		  ifFalse: [ (aString copyAfter: $') copyUpTo: $' ]
+]
+
+{ #category : 'testing' }
+BrkRepairFinder >> hasUnreadVersions: aDescription [
+	"Pharo does not read all the repositories. It never reads the one of Iceberg, because Iceberg is what reads them."
+
+	^ (source nameIn: aDescription) ifNil: [ false ] ifNotNil: [ :name | source hasVersions: name ]
 ]
 
 { #category : 'testing' }
@@ -352,6 +359,12 @@ BrkRepairFinder >> nameVersion: anError in: aRequirement [
 			   repair: (self advise: 'Ask for a Git repository that has versions.' for: asker)) } ].
 	repository := source repositoryUrlOf: written.
 	releases := self releasesOf: repository.
+	(releases isEmpty and: [ self hasUnreadVersions: written ]) ifTrue: [
+		^ { (self
+			   fault: anError
+			   of: asker
+			   texts: (self textsOf: aRequirement)
+			   repair: (self advise: self unreadAdvice for: asker)) } ].
 	repair := releases
 		          ifEmpty: [ BrkFirstVersion in: repository from: (self branchIn: written) ]
 		          ifNotEmpty: [
@@ -457,7 +470,7 @@ BrkRepairFinder >> repairLineOf: aRequirement for: aVersion [
 			  in: asker repository
 			  at: asker version printString
 			  from: written
-			  to: (self description: written withVersion: aVersion string) ]
+			  to: (source description: written withVersion: aVersion string) ]
 ]
 
 { #category : 'private' }
@@ -611,7 +624,13 @@ BrkRepairFinder >> undecided: anError in: aRequirement [
 		   of: subject
 		   texts: (self textsOf: aRequirement)
 		   repair:
-		   (self advise: (self advices at: anError kind ifAbsent: [ 'No rule knows this error. A person must decide.' ]) for: subject)) }
+		   (self advise: (self adviceFor: anError) for: subject)) }
+]
+
+{ #category : 'making' }
+BrkRepairFinder >> unreadAdvice [
+
+	^ 'The repository has versions, but this Pharo does not read them. The repair is in Pharo, or this project is not needed here.'
 ]
 
 { #category : 'versions' }

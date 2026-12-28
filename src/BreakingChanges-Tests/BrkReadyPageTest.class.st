@@ -27,6 +27,44 @@ BrkReadyPageTest >> pageOf: aProject [
 ]
 
 { #category : 'tests' }
+BrkReadyPageTest >> testCatalog [
+
+	| paper unknown catalog |
+	paper := BrkPaperAnswer new.
+	unknown := BrkReadyProject named: 'o/slow'.
+	unknown
+		version: 'v2.0.0';
+		problem: 'The resolver did not end in 7 seconds'.
+	catalog := BrkCatalog new
+		           setProjects: {
+			           (paper projectNamed: 'o/a' with: { (paper faultIn: 'o/x' at: 'v3.0.0') }).
+			           (paper projectNamed: 'o/b' with: { (paper
+				             faultIn: 'o/x'
+				             at: 'v3.0.0'
+				             repair: 'Think.'
+				             tried: false) }).
+			           unknown.
+			           (BrkReadyProject named: 'o/new') }
+		           leftOut: #( 'https://gitlab.com/o/c' );
+		           sortByNeed;
+		           yourself.
+	self
+		assert: ((BrkCatalogPage for: catalog)
+			 source: 'projects.txt';
+			 pharo: 'Pharo-15';
+			 date: (Date year: 2026 month: 12 day: 28);
+			 yourself)
+		says:
+			#( '--catalog projects.txt`, of 2026-12-28' 'with `Pharo-15`' '| it resolves once the repairs are made | 1 |' '### o/x v3.0.0'
+			   '[o/x](https://github.com/o/x) stops 2 projects: o/a, o/b. This is enough for o/a.'
+			   '- Write `github://o/b:v1.0.0` instead of `github://o/b`.' '- *To decide:* Think.'
+			   '- [o/slow](https://github.com/o/slow): The resolver did not end in 7 seconds'
+			   'https://gitlab.com/o/c: it is not on GitHub.'
+			   '| [o/a](https://github.com/o/a) | v1.0.0 | 0 | it resolves once the repairs are made |'
+			   '- [o/new](https://github.com/o/new)' )
+]
+
+{ #category : 'tests' }
 BrkReadyPageTest >> testReadyProject [
 
 	self assert: (self pageOf: (BrkPaperAnswer new projectNamed: 'o/a' with: #(  ))) contents equals: '# o/a v1.0.0

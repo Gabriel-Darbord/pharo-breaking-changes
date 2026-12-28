@@ -17,7 +17,8 @@ Class {
 		'seconds',
 		'jobs',
 		'progress',
-		'images'
+		'images',
+		'pharo'
 	],
 	#category : 'BreakingChanges-Ready',
 	#package : 'BreakingChanges',
@@ -80,6 +81,13 @@ BrkReadyCheck >> marks [
 	^ folder / 'marks'
 ]
 
+{ #category : 'accessing' }
+BrkReadyCheck >> pharo [
+	"The version of the Pharo of my images, once they are ready."
+
+	^ pharo
+]
+
 { #category : 'private' }
 BrkReadyCheck >> prepareImages: anInteger [
 	"The first copy gets my worker, and the others are copies of it. Each one has a folder of its own, because Pharo writes beside its image."
@@ -90,7 +98,8 @@ BrkReadyCheck >> prepareImages: anInteger [
 		       runAndSave:
 			       ('((TonelRepository new directory: {1} asFileReference; yourself) versionFromFileNamed: ''BreakingChanges-Resolver'') load.
 !
-Stdio stdout nextPutAll: ''The answer is '', BrkRepairedResolution isPossible printString; lf' format:
+Stdio stdout nextPutAll: ''The answer is '', BrkRepairedResolution isPossible printString; lf.
+Stdio stdout nextPutAll: ''The version is '', SystemVersion current printString; lf' format:
 				        { (BrkWorkspace writePackage: 'BreakingChanges-Resolver' in: folder / 'worker') fullName printString })
 		       named: 'prepare'
 		       for: 120.
@@ -98,6 +107,7 @@ Stdio stdout nextPutAll: ''The answer is '', BrkRepairedResolution isPossible pr
 		BrkError signal: 'This needs Pharo 15 or later, which has the new version selection. Run: breaking-changes install 15' ].
 	(run log includesSubstring: 'The answer is true') ifFalse: [
 		BrkError signal: 'The image of Pharo cannot be prepared: ' , run message ].
+	pharo := ((run log lines detect: [ :each | each beginsWith: 'The version is ' ]) withoutPrefix: 'The version is ') trimBoth.
 	images := { first } , ((2 to: anInteger) collect: [ :each | first copyTo: folder / ('image-' , each asString) ])
 ]
 
@@ -128,6 +138,10 @@ BrkReadyCheck >> read: projects [
 	"Bring the clones up to date, and choose what the caller did not. A server answers several questions at the same time, so more commands run than images."
 
 	| cloneFolder |
+	progress value: ('read {1}' format: {
+				 (projects size = 1
+					  ifTrue: [ projects first name ]
+					  ifFalse: [ projects size printString , ' repositories' ]) }).
 	cloneFolder := BrkCloneFolder in: clones marks: self marks.
 	self forEach: projects atOnce: 8 do: [ :project :lane |
 		project problem ifNil: [

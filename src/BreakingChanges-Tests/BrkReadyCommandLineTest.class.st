@@ -20,6 +20,19 @@ BrkReadyCommandLineTest >> testReadsArguments [
 ]
 
 { #category : 'tests' }
+BrkReadyCommandLineTest >> testReadsTheListOfProjects [
+
+	| file |
+	file := FileLocator temp asFileReference / ('breaking-changes-test-' , UUID new asString36).
+	[
+		file writeStreamDo: [ :stream | stream nextPutAll: 'o/a v1.0.0' ].
+		self assert: (BrkReadyCommandLine new catalogAt: file fullName) projects size equals: 1.
+		#( #( 'o/a' ) #( '--groups' 'Core' ) #( '--baseline' 'A' ) ) do: [ :each |
+			self should: [ (BrkReadyCommandLine with: each) catalogAt: file fullName ] raise: BrkError ] ] ensure: [ file ensureDelete ].
+	self should: [ BrkReadyCommandLine new catalogAt: file fullName ] raise: BrkError
+]
+
+{ #category : 'tests' }
 BrkReadyCommandLineTest >> testRefusesWrongArguments [
 
 	#( #(  ) #( 'Moose' ) ) do: [ :each | self should: [ (BrkReadyCommandLine with: each) project ] raise: BrkError ].

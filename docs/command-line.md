@@ -87,8 +87,9 @@ breaking-changes ready moosetechnology/Moose v13.0.0
 ```
 
 This says whether the new version selection of Metacello can choose the versions that
-a project needs. [Its own page](version-selection.md) has the options and the exit
-status. It needs Pharo 15 or later, and uses the last version that is installed.
+a project needs. With `--catalog`, it says so for a list of projects.
+[Its own page](version-selection.md) has the options and the exit status. It needs
+Pharo 15 or later, and uses the last version that is installed.
 
 ## What it does on your computer
 

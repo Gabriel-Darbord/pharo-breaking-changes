@@ -114,6 +114,23 @@ BrkRepairedResolutionTest >> testBranchBecomesTheNewestVersion [
 ]
 
 { #category : 'tests' }
+BrkRepairedResolutionTest >> testBranchThatDoesNotHelpGivesWayToTheLine [
+	"The baseline has the address in no text, so nobody can see that the branch asks for the same."
+
+	| resolution text |
+	text := 'spec baseline: ''B'' with: [ spec repository: (String withAll: ''github://o'' , ''/b:main'') ]'.
+	self add: 'A' version: 'v1.0.0' baseline: text.
+	self add: 'A' branchWith: text.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B'''.
+	clones follow: 'o/a'.
+	resolution := self run.
+	self
+		assert: (self textsOf: resolution)
+		equals: #( 'github://o/a v1.0.0: Write `github://o/b:v1.0.0` instead of `github://o/b:main`.' ).
+	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
 BrkRepairedResolutionTest >> testConflictAsksForTheHighestFirstNumber [
 
 	| resolution |
@@ -144,6 +161,42 @@ BrkRepairedResolutionTest >> testFaultBehindAnotherOneIsFound [
 	self assert: (self textsOf: resolution) equals: #( 'github://o/a v1.0.0: Write `github://o/b:v2.0.0` instead of `github://o/b`.'
 		   'github://o/b v2.0.0: Write `github://o/c:v3.0.0` instead of `github://o/c:dev`.' ).
 	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testFaultOfAPlannedVersionIsForTheFirstOne [
+	"`v1.0.0` of B does not exist, so nobody can look for it."
+
+	| resolution places |
+	self add: 'A' version: 'v1.0.0' baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b'' ]'.
+	source repository: 'github://o/b' versions: #(  ).
+	self add: 'B' branchWith: 'spec baseline: ''C'' with: [ spec repository: ''github://o/c'' ]'.
+	self add: 'C' version: 'v1.0.0' baseline: 'spec package: ''C'''.
+	resolution := self run.
+	self assert: resolution resolvesOnceRepaired.
+	places := resolution faultsAsJSON flatCollect: [ :fault |
+		          (fault at: 'repairs') collect: [ :each | (each at: 'repository') -> (each at: 'version') ] ].
+	self assertCollection: places hasSameElements: {
+		('github://o/a' -> 'v1.0.0').
+		('github://o/b' -> nil).
+		('github://o/b' -> nil) }
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testNameThatTheBaselineDoesNotDeclare [
+	"The branch has the same fault."
+
+	| resolution text |
+	text := 'spec package: ''A'' with: [ spec requires: #( ''Missing'' ) ]'.
+	self add: 'A' version: 'v1.0.0' baseline: text.
+	self add: 'A' branchWith: text.
+	clones follow: 'o/a'.
+	resolution := self run.
+	self assert: resolution faults first kind equals: #missingGroup.
+	self
+		assert: (resolution faults first repairs collect: [ :each | each text ] as: Array)
+		equals: #( 'Declare `Missing`, or remove this name.' ).
+	self deny: resolution resolvesOnceRepaired
 ]
 
 { #category : 'tests' }
@@ -233,6 +286,21 @@ BrkRepairedResolutionTest >> testRepositoryWithoutVersionNeedsAFirstOne [
 			#( 'github://o/b nil: Publish a first version, such as `v1.0.0`, from the branch `main`. A baseline can name only a version.'
 			   'github://o/a v1.0.0: Write `github://o/b:v1.0.0` instead of `github://o/b`.' ).
 	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testVersionsThatPharoDoesNotReadAreNoFirstOnes [
+	"As those of Iceberg."
+
+	| resolution |
+	self add: 'A' version: 'v1.0.0' baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:main'' ]'.
+	source repository: 'github://o/b' versions: #(  ).
+	clones hideVersionsOf: 'o/b'.
+	resolution := self run.
+	self assert: resolution faults first repairs size equals: 1.
+	self
+		assert: (resolution faults first repairs first text beginsWith: 'The repository has versions, but this Pharo does not read them.').
+	self deny: resolution resolvesOnceRepaired
 ]
 
 { #category : 'private' }

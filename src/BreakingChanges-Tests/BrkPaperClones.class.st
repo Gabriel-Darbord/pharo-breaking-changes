@@ -6,7 +6,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'problems',
-		'followers'
+		'followers',
+		'versioned'
 	],
 	#category : 'BreakingChanges-Tests',
 	#package : 'BreakingChanges-Tests'
@@ -31,12 +32,26 @@ BrkPaperClones >> follow: aName [
 	followers add: aName
 ]
 
+{ #category : 'accessing' }
+BrkPaperClones >> hasVersions: aName [
+
+	^ versioned includes: aName
+]
+
+{ #category : 'accessing' }
+BrkPaperClones >> hideVersionsOf: aName [
+	"It has some, and the resolver does not see them."
+
+	versioned add: aName
+]
+
 { #category : 'initialization' }
 BrkPaperClones >> initialize [
 
 	super initialize.
 	problems := Dictionary new.
-	followers := Set new
+	followers := Set new.
+	versioned := Set new
 ]
 
 { #category : 'accessing' }
