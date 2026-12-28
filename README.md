@@ -81,8 +81,10 @@ bin/breaking-changes install 15
 bin/breaking-changes ready moosetechnology/Moose v13.0.0
 ```
 
-[Is a project ready for the new version selection?](docs/version-selection.md) says
-how it works, and what it cannot see.
+It can also check a list of projects. [The answer for the projects of
+pharo-catalog](docs/ready-projects.md) gives the repairs that help the most projects
+first. [Is a project ready for the new version selection?](docs/version-selection.md)
+says how it works, and what it cannot see.
 
 ## Use it in GitHub Actions
 
@@ -155,6 +157,7 @@ DepMiner, and [VisibilityDeductor](https://github.com/olekscode/VisibilityDeduct
 - [What is public](docs/public.md)
 - [The answer: report, JSON and drafts](docs/answer.md)
 - [Is a project ready for the new version selection?](docs/version-selection.md)
+- [Which projects are ready for it?](docs/ready-projects.md)
 - [In GitHub Actions](docs/github-actions.md)
 - [From Pharo](docs/library.md)
 - [How good is it?](docs/evaluation.md)

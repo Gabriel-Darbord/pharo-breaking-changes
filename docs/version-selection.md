@@ -76,6 +76,10 @@ It can also be the JSON of [pharo-catalog](https://github.com/guillep/pharo-cata
 - Every list of the report has a fixed order, and only the day is written. So two runs
   on the same day give the same report, when nobody published anything between them.
 
+[Which projects are ready?](ready-projects.md) is the page `ready.md` of the second
+command, as it was written. Its first lines say the day and the version of Pharo. To
+renew it, run the command again and copy the page there.
+
 The exit status is 0 when the list was checked, and 2 when it could not be. A project
 that is not ready is an answer, and not a failure.
 

@@ -13,6 +13,7 @@
   changelog entry, of a page for users and of a script that changes their code.
 - The command `breaking-changes ready`: whether the new version selection of Metacello
   resolves a project, which line of which baseline is the cause, and what repairs it.
-  With `--catalog`, it does so for a list of projects, and ranks the repairs.
+  With `--catalog`, it does so for a list of projects, and ranks the repairs. The
+  answer for the projects of pharo-catalog is in `docs/ready-projects.md`.
 - The command `breaking-changes`, a workflow for GitHub Actions, and pages in the
   inspector.
