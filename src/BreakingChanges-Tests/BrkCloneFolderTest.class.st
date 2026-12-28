@@ -1,0 +1,86 @@
+"
+I test how a clone is brought up to date. Its server is a repository in the same temporary folder.
+"
+Class {
+	#name : 'BrkCloneFolderTest',
+	#superclass : 'BrkGitTestCase',
+	#category : 'BreakingChanges-Tests',
+	#package : 'BreakingChanges-Tests'
+}
+
+{ #category : 'private' }
+BrkCloneFolderTest >> clones [
+
+	^ BrkCloneFolder in: folder / 'clones' marks: folder / 'marks'
+]
+
+{ #category : 'running' }
+BrkCloneFolderTest >> setUp [
+	"The clone does not have the last version."
+
+	super setUp.
+	self commit: 'one' to: 'code.txt' tag: 'v1.0.0'.
+	self git: {
+		'clone'.
+		'--quiet'.
+		folder fullName.
+		(folder / 'clones' / 'o' / 'a') fullName }.
+	self commit: 'two' to: 'code.txt' tag: 'v2.0.0'
+]
+
+{ #category : 'private' }
+BrkCloneFolderTest >> tags [
+
+	^ (BrkGitProject in: folder / 'clones' / 'o' / 'a') tags
+]
+
+{ #category : 'tests' }
+BrkCloneFolderTest >> testBranch [
+
+	| clones |
+	clones := self clones.
+	clones problemOf: 'o/a'.
+	self assert: (clones defaultBranchOf: 'o/a') equals: 'main'.
+	self assert: (clones does: 'main' of: 'o/a' follow: 'v2.0.0').
+	self deny: (clones does: 'main' of: 'o/a' follow: 'v3.0.0')
+]
+
+{ #category : 'tests' }
+BrkCloneFolderTest >> testBranchThatDoesNotFollow [
+	"The version was made on another branch."
+
+	self git: #( 'checkout' '--quiet' '-b' 'other' ).
+	self commit: 'three' to: 'code.txt' tag: 'v3.0.0'.
+	self clones problemOf: 'o/a'.
+	self deny: (self clones does: 'main' of: 'o/a' follow: 'v3.0.0')
+]
+
+{ #category : 'tests' }
+BrkCloneFolderTest >> testBringsNewVersions [
+
+	self assert: self tags equals: #( 'v1.0.0' ).
+	self assert: (self clones problemOf: 'o/a') isNil.
+	self assert: self tags equals: #( 'v1.0.0' 'v2.0.0' )
+]
+
+{ #category : 'tests' }
+BrkCloneFolderTest >> testTellsTheProblemThatAnotherImageMet [
+
+	| mark |
+	mark := (folder / 'marks' / 'o__b') ensureCreateDirectory.
+	mark / 'ending' writeStreamDo: [ :stream | stream nextPutAll: 'there is no such public repository' ].
+	self assert: (self clones problemOf: 'o/b') equals: 'there is no such public repository'
+]
+
+{ #category : 'tests' }
+BrkCloneFolderTest >> testWorksOnceInARun [
+	"The second folder is the one of another image."
+
+	self clones problemOf: 'o/a'.
+	self commit: 'three' to: 'code.txt' tag: 'v3.0.0'.
+	self assert: (self clones problemOf: 'o/a') isNil.
+	self assert: self tags equals: #( 'v1.0.0' 'v2.0.0' ).
+	(folder / 'marks') ensureDeleteAll.
+	self clones problemOf: 'o/a'.
+	self assert: self tags equals: #( 'v1.0.0' 'v2.0.0' 'v3.0.0' )
+]

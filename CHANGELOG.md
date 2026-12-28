@@ -11,5 +11,7 @@
 - Rules that say what is public, and a file with which a project corrects them.
 - The smallest honest version number, a report, a JSON answer, and drafts of a
   changelog entry, of a page for users and of a script that changes their code.
+- The command `breaking-changes ready`: whether the new version selection of Metacello
+  resolves a project, which line of which baseline is the cause, and what repairs it.
 - The command `breaking-changes`, a workflow for GitHub Actions, and pages in the
   inspector.

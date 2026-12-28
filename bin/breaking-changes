@@ -1,9 +1,11 @@
 #!/bin/sh
-# Say what a new version of a Pharo project breaks for its users.
+# Say what a new version of a Pharo project breaks for its users, and whether
+# Metacello can choose its versions.
 #
 #   breaking-changes install [<Pharo version>]
 #   breaking-changes install --vm <pharo> --image <file.image>
 #   breaking-changes compare [<old> [<new>]] [options]
+#   breaking-changes ready <owner/name> [<version>] [options]
 #
 # docs/command-line.md describes the commands. The work is done by Pharo images:
 # this script installs them, and starts the one that holds the tool.
@@ -56,6 +58,18 @@ breaking-changes compare [<old> [<new>]] [options]
 
 The status is 0 when the version number is honest, 1 when it is not, and 2 when
 the comparison could not be done.
+
+breaking-changes ready <owner/name> [<version>] [options]
+    Say whether the new version selection of Metacello resolves this version of a
+    project of GitHub, and what repairs it. Without <version>: the newest one.
+    This needs Pharo 15 or later.
+
+    --baseline <name>       when the project has several baselines
+    --groups <names>        the groups to resolve, instead of the default one
+    --seconds <n>           the time limit for the project
+    --output <folder>       write the page and the JSON answer there
+
+The status is 0 when it resolves, 1 when it does not, and 2 when nobody can say.
 TEXT
 }
 
@@ -170,9 +184,11 @@ TEXT
 	printf '%s\n' "$version" > "$local/tool.txt"
 }
 
-# --- compare
+# --- the commands of the tool
 
-compare() {
+start_tool() { # class of the command, its arguments
+	tool=$1
+	shift
 	[ -f "$local/tool/Pharo.image" ] || die "it is not installed. Run: $home/bin/breaking-changes install"
 	make_work
 	for argument in "$@" --from "$PWD" --local "$local" --work "$work"; do
@@ -180,14 +196,15 @@ compare() {
 	done > "$work/arguments"
 	vm=$(cat "$local/pharo/$(cat "$local/tool.txt")/vm.txt")
 	(cd "$local/tool" &&
-		exec "$vm" --headless Pharo.image --no-default-preferences perform BrkCommandLine run: "$work/arguments")
+		exec "$vm" --headless Pharo.image --no-default-preferences perform "$tool" run: "$work/arguments")
 }
 
 command=${1:-help}
 [ $# -eq 0 ] || shift
 case $command in
 	install) install "$@" ;;
-	compare) compare "$@" ;;
+	compare) start_tool BrkCommandLine "$@" ;;
+	ready) start_tool BrkReadyCommandLine "$@" ;;
 	help | --help | -h) usage ;;
 	*)
 		usage >&2

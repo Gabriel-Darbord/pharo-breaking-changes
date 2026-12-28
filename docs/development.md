@@ -6,12 +6,14 @@
 | --- | --- |
 | `BreakingChanges` | The model, the comparison, the images, the proofs and the answer. Its tags name these parts. |
 | `BreakingChanges-Worker` | The small class that goes into the image of a version, to ask what is there and to run tests. The proofs run without it. |
+| `BreakingChanges-Resolver` | What goes into the image that resolves a project with the [new version selection](version-selection.md): the faults, the rules for their repairs, and the clones. |
 | `BreakingChanges-CommandLine` | What `bin/breaking-changes` asks of the image. |
 | `BreakingChanges-UI` | The pages of the inspector. |
 | `BreakingChanges-Judge`, `BreakingChanges-Evaluation` | What [measured the tool](evaluation.md) on real projects. |
-| `BreakingChanges-Tests` | The tests. They load no other project, and need no network. |
+| `BreakingChanges-Tests` | The tests. They load no other project, and need no network. Those that need the new version selection are skipped before Pharo 15. |
 
-`BrkCheck` is the place to begin to read.
+`BrkCheck` is the place to begin to read. For the version selection, it is
+`BrkReadyCheck`, and `BrkRepairFinder` has the rules.
 
 ## The checks
 
