@@ -31,7 +31,7 @@ BrkCatalogPage class >> for: aCatalog [
 { #category : 'writing' }
 BrkCatalogPage >> byName: projects [
 
-	^ projects sorted: [ :one :other | one name asLowercase <= other name asLowercase ]
+	^ projects sorted: [ :one :other | one label asLowercase <= other label asLowercase ]
 ]
 
 { #category : 'accessing' }
@@ -49,7 +49,7 @@ BrkCatalogPage >> fileName [
 { #category : 'writing' }
 BrkCatalogPage >> namesOf: projects [
 
-	^ ', ' join: (projects collect: [ :each | each name ])
+	^ ', ' join: (projects collect: [ :each | catalog nameOf: each ])
 ]
 
 { #category : 'writing' }
@@ -120,6 +120,8 @@ BrkCatalogPage >> writeChange: aChange [
 			  ifTrue: [ '' ]
 			  ifFalse: [ '*To decide:* ' ]).
 		 aChange text }).
+	aChange isTried ifFalse: [
+		aChange reasons do: [ :each | self line: ('  - The resolver says: {1}.' format: { (' ' join: each lines) }) ] ].
 	self writeLines: aChange lines indent: 2.
 	aChange notes do: [ :each | self line: '  - ' , each ]
 ]
@@ -131,7 +133,7 @@ BrkCatalogPage >> writeContents [
 	self line: ('This is the answer of `breaking-changes ready --catalog {1}`, of {2},' format: {
 		 source.
 		 date yyyymmdd }).
-	self line: ('with `{1}`. For each project, it checks the newest version.' format: { pharo }).
+	self line: ('with `{1}`. It checks the newest version of each project, unless the list names another one.' format: { pharo }).
 	self line: ''.
 	self writeStates.
 	self writeReleases.

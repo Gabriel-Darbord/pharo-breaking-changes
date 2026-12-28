@@ -63,7 +63,7 @@ BrkReadyRelease >> label [
 BrkReadyRelease >> projects [
 	"Those that need me."
 
-	^ projects asArray sorted: [ :one :other | one name asLowercase <= other name asLowercase ]
+	^ projects asArray sorted: [ :one :other | one label asLowercase <= other label asLowercase ]
 ]
 
 { #category : 'accessing' }

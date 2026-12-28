@@ -94,6 +94,18 @@ BrkCloneFolderTest >> testCopyOfABranchIsUpToDate [
 ]
 
 { #category : 'tests' }
+BrkCloneFolderTest >> testFollowsTheDefaultBranch [
+	"The project keeps its old branch, and shows another one first."
+
+	self clones problemOf: 'o/a'.
+	self assert: (self clones defaultBranchOf: 'o/a') equals: 'main'.
+	self git: #( 'checkout' '--quiet' '-b' 'next' ).
+	(folder / 'marks') ensureDeleteAll.
+	self assert: (self clones problemOf: 'o/a') isNil.
+	self assert: (self clones defaultBranchOf: 'o/a') equals: 'next'
+]
+
+{ #category : 'tests' }
 BrkCloneFolderTest >> testReadsAnEmptyRepositoryAgain [
 	"Its clone has no default branch. This was a problem for all runs but the first one."
 
@@ -101,6 +113,18 @@ BrkCloneFolderTest >> testReadsAnEmptyRepositoryAgain [
 	self git: #( 'clone' '--quiet' 'empty' 'clones/o/b' ).
 	self assert: (self clones problemOf: 'o/b') isNil.
 	self assertEmpty: (BrkGitProject in: folder / 'clones' / 'o' / 'b') tags
+]
+
+{ #category : 'tests' }
+BrkCloneFolderTest >> testRefusesAFolderThatIsNoClone [
+	"The server is itself a repository, just above the clones. Its tag would be lost."
+
+	| tags |
+	tags := (BrkGitProject in: folder) tags.
+	#( 'o/../..' '../..' './o' 'o/' ) do: [ :each |
+		self assert: (self clones problemOf: each) equals: 'there is no such public repository' ].
+	self assert: (BrkGitProject in: folder) tags equals: tags.
+	self deny: (folder / 'marks') exists
 ]
 
 { #category : 'tests' }

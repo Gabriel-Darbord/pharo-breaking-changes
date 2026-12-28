@@ -59,6 +59,12 @@ BrkFault >> chain: aString [
 ]
 
 { #category : 'accessing' }
+BrkFault >> keepRepairs: aBlock [
+
+	repairs := repairs select: aBlock
+]
+
+{ #category : 'accessing' }
 BrkFault >> key [
 	"Two errors at the same place are one fault, also when a repair changed what the resolver says about it."
 

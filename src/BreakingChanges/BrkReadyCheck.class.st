@@ -178,7 +178,7 @@ BrkReadyCheck >> resolve: projects [
 BrkReadyCheck >> resolve: aProject with: anImage [
 
 	| name job output copies run |
-	name := aProject name copyReplaceAll: '/' with: '__'.
+	name := aProject fileName.
 	output := folder / (name , '-answer.json').
 	copies := folder / (name , '-copies').
 	job := aProject job

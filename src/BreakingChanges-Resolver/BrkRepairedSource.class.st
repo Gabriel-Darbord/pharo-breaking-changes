@@ -13,7 +13,8 @@ Class {
 		'source',
 		'clones',
 		'repairs',
-		'opened'
+		'opened',
+		'baselinesRead'
 	],
 	#category : 'BreakingChanges-Resolver',
 	#package : 'BreakingChanges-Resolver'
@@ -29,6 +30,9 @@ BrkRepairedSource class >> on: aRepositorySource clones: aCloneFolder [
 BrkRepairedSource >> baselineOf: aProjectName in: aRepository at: aVersion into: aReport ifFound: aBlock [
 
 	self problemOf: aRepository ifPresent: [ :problem | ^ aReport error: #repositoryFailure text: problem ].
+	baselinesRead add: {
+		aRepository.
+		aVersion printString }.
 	^ source
 		  baselineOf: aProjectName
 		  in: aRepository
@@ -36,6 +40,13 @@ BrkRepairedSource >> baselineOf: aProjectName in: aRepository at: aVersion into:
 		  into: aReport
 		  ifFound: [ :definitions |
 		  aBlock value: (repairs inject: definitions into: [ :sum :each | each amend: sum of: aRepository at: aVersion ]) ]
+]
+
+{ #category : 'accessing' }
+BrkRepairedSource >> baselinesRead [
+	"What the resolver read since it got these repairs: pairs of a repository and the name of a version. A repair of another baseline changed nothing."
+
+	^ baselinesRead
 ]
 
 { #category : 'accessing' }
@@ -141,8 +152,10 @@ BrkRepairedSource >> problemOf: aDescription ifPresent: aBlock [
 
 { #category : 'accessing' }
 BrkRepairedSource >> repairs: aCollection [
+	"A new resolution begins."
 
-	repairs := aCollection
+	repairs := aCollection.
+	baselinesRead := Set new
 ]
 
 { #category : 'resolver' }
@@ -171,8 +184,8 @@ BrkRepairedSource >> setSource: aRepositorySource clones: aCloneFolder [
 
 	source := aRepositorySource.
 	clones := aCloneFolder.
-	repairs := #(  ).
-	opened := Set new
+	opened := Set new.
+	self repairs: #(  )
 ]
 
 { #category : 'resolver' }

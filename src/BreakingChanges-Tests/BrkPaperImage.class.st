@@ -16,9 +16,9 @@ Class {
 
 { #category : 'accessing' }
 BrkPaperImage >> at: aName do: aBlock [
-	"The block gets the job, and answers the run."
+	"The block gets each job of this project, and answers the run."
 
-	answers at: (aName copyReplaceAll: '/' with: '__') put: aBlock
+	answers at: 'github://' , aName put: aBlock
 ]
 
 { #category : 'initialization' }
@@ -31,7 +31,8 @@ BrkPaperImage >> initialize [
 { #category : 'running' }
 BrkPaperImage >> run: aScript named: aName for: seconds [
 
-	| file |
+	| file job |
 	file := (aScript copyAfter: $') copyUpTo: $'.
-	^ (answers at: aName) value: (STONJSON fromString: file asFileReference contents)
+	job := STONJSON fromString: file asFileReference contents.
+	^ (answers at: (job at: 'repository')) value: job
 ]

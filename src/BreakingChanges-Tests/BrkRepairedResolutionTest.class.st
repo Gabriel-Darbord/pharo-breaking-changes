@@ -94,6 +94,44 @@ BrkRepairedResolutionTest >> testAddressPutTogetherFromPieces [
 ]
 
 { #category : 'tests' }
+BrkRepairedResolutionTest >> testAdviceThatNobodyNeedsIsLeftOut [
+	"The old version of C asks for a group that B never had."
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline:
+		'spec baseline: ''C'' with: [ spec repository: ''github://o/c:v1.0.0'' ]; baseline: ''D'' with: [ spec repository: ''github://o/d:v1.0.0'' ]'.
+	self add: 'D' version: 'v1.0.0' baseline: 'spec baseline: ''C'' with: [ spec repository: ''github://o/c:v2.0.0'' ]'.
+	self
+		add: 'C'
+		version: 'v1.0.0'
+		baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v1.0.0''; loads: #( ''Tools'' ) ]'.
+	self add: 'C' version: 'v2.0.0' baseline: 'spec package: ''C'''.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B'''.
+	resolution := self run.
+	self assert: resolution resolvesOnceRepaired.
+	self assert: (resolution faults collect: [ :each | each kind ] as: Array) equals: #( #majorConflict )
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testBaselineThatDoesNotRun [
+	"The place says what to look for in the file."
+
+	| resolution places |
+	self add: 'A' version: 'v1.0.0' baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v1.0.0'' ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B''. self prepare: spec at: 1'.
+	resolution := self run.
+	self assert: resolution faults size equals: 1.
+	self assert: resolution faults first kind equals: #baselineFailure.
+	places := resolution faults first places.
+	self assert: (places collect: [ :each | each at: 'repository' ] as: Array) equals: #( 'github://o/b' ).
+	self assert: (places first at: 'texts') equals: #( #( 'prepare:' ) ).
+	self deny: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
 BrkRepairedResolutionTest >> testBranchBecomesTheNewestVersion [
 
 	| resolution fault |
@@ -150,6 +188,45 @@ BrkRepairedResolutionTest >> testConflictAsksForTheHighestFirstNumber [
 ]
 
 { #category : 'tests' }
+BrkRepairedResolutionTest >> testConflictOfFirstNumbersThatNoVersionHas [
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline:
+		'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v4.0.0'' ]; baseline: ''C'' with: [ spec repository: ''github://o/c:v1.0.0'' ]'.
+	self add: 'C' version: 'v1.0.0' baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v5.0.0'' ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B'''.
+	resolution := self run.
+	self
+		assert: (self textsOf: resolution)
+		equals: #( 'github://o/a v1.0.0: Write `github://o/b:v1.0.0` instead of `github://o/b:v4.0.0`.'
+			   'github://o/c v1.0.0: Write `github://o/b:v1.0.0` instead of `github://o/b:v5.0.0`.' ).
+	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testConflictWithAnUnusualSpelling [
+	"The usual spelling comes first only among the versions with the same first number."
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline:
+		'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v1.0.0'' ]; baseline: ''C'' with: [ spec repository: ''github://o/c:v1.0.0'' ]'.
+	self add: 'C' version: 'v1.0.0' baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:2.0.0'' ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B'''.
+	self add: 'B' version: '2.0.0' baseline: 'spec package: ''B'''.
+	resolution := self run.
+	self
+		assert: (self textsOf: resolution)
+		equals: #( 'github://o/a v1.0.0: Write `github://o/b:2.0.0` instead of `github://o/b:v1.0.0`.' ).
+	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
 BrkRepairedResolutionTest >> testFaultBehindAnotherOneIsFound [
 	"The resolver does not go on behind a fault."
 
@@ -183,6 +260,108 @@ BrkRepairedResolutionTest >> testFaultOfAPlannedVersionIsForTheFirstOne [
 ]
 
 { #category : 'tests' }
+BrkRepairedResolutionTest >> testGroupComesBackToTheNewestBaseline [
+	"The next version has the group, and all that the newest one asks for."
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v1.0.0''; loads: #( ''default'' ''Tools'' ) ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B''; package: ''Old''; group: ''Tools'' with: #( ''B'' ''Old'' )'.
+	self add: 'B' version: 'v1.1.0' baseline: 'spec package: ''B''; baseline: ''C'' with: [ spec repository: ''github://o/c:main'' ]'.
+	self add: 'C' version: 'v1.0.0' baseline: 'spec package: ''C'''.
+	resolution := self run.
+	self
+		assertCollection: (self textsOf: resolution)
+		hasSameElements: #( 'github://o/b v1.1.0: Publish `v1.1.1` with the group `Tools`, as `v1.0.0` has it.'
+			   'github://o/b v1.1.0: Write `github://o/c:v1.0.0` instead of `github://o/c:main`.' ).
+	self assert: resolution resolvesOnceRepaired.
+	self assert: resolution needs equals: #( 'github://o/b' 'github://o/c' )
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testGroupMissingBecauseOfAConflictIsNoFault [
+	"A selects the old version of B for all. C asks for the new one, which has the group."
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline:
+		'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v1.0.0'' ]; baseline: ''C'' with: [ spec repository: ''github://o/c:v1.0.0'' ]'.
+	self
+		add: 'C'
+		version: 'v1.0.0'
+		baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v2.0.0''; loads: #( ''Tools'' ) ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B'''.
+	self add: 'B' version: 'v2.0.0' baseline: 'spec package: ''B''; group: ''Tools'' with: #( ''B'' )'.
+	resolution := self run.
+	self assert: (resolution faults collect: [ :each | each kind ] as: Array) equals: #( #majorConflict ).
+	self
+		assert: (self textsOf: resolution)
+		equals: #( 'github://o/a v1.0.0: Write `github://o/b:v2.0.0` instead of `github://o/b:v1.0.0`.' ).
+	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testGroupOfAnOlderFirstNumber [
+	"To go back is a choice that a person makes."
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v2.0.0''; loads: #( ''Tools'' ) ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B''; group: ''Tools'' with: #( ''B'' )'.
+	self add: 'B' version: 'v2.0.0' baseline: 'spec package: ''B'''.
+	resolution := self run.
+	self
+		assert: (resolution faults first repairs collect: [ :each | each text ] as: Array)
+		equals: #( 'Do not ask for `Tools`: `v2.0.0` of B does not have it, and `v1.0.0` is the last one that does.' ).
+	self deny: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testGroupOfAnotherFirstNumber [
+	"The newest version has it, and the one that is asked for does not."
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v1.0.0''; loads: #( ''Tools'' ) ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B'''.
+	self add: 'B' version: 'v2.0.0' baseline: 'spec package: ''B''; group: ''Tools'' with: #( ''B'' )'.
+	resolution := self run.
+	self
+		assert: (self textsOf: resolution)
+		equals: #( 'github://o/a v1.0.0: Write `github://o/b:v2.0.0` instead of `github://o/b:v1.0.0`.' ).
+	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testGroupOfAnotherFirstNumberMovesTheOthers [
+	"C asks for the old version, and needs nothing of the new one."
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline:
+		'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v1.0.0''; loads: #( ''Tools'' ) ]; baseline: ''C'' with: [ spec repository: ''github://o/c:v1.0.0'' ]'.
+	self add: 'C' version: 'v1.0.0' baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v1.0.0'' ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B'''.
+	self add: 'B' version: 'v2.0.0' baseline: 'spec package: ''B''; group: ''Tools'' with: #( ''B'' )'.
+	resolution := self run.
+	self
+		assertCollection: (self textsOf: resolution)
+		hasSameElements: #( 'github://o/a v1.0.0: Write `github://o/b:v2.0.0` instead of `github://o/b:v1.0.0`.'
+			   'github://o/c v1.0.0: Write `github://o/b:v2.0.0` instead of `github://o/b:v1.0.0`.' ).
+	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
 BrkRepairedResolutionTest >> testNameThatTheBaselineDoesNotDeclare [
 	"The branch has the same fault."
 
@@ -200,6 +379,17 @@ BrkRepairedResolutionTest >> testNameThatTheBaselineDoesNotDeclare [
 ]
 
 { #category : 'tests' }
+BrkRepairedResolutionTest >> testNamesInTheTextOfAnError [
+
+	| finder |
+	finder := BrkRepairFinder new.
+	{
+		('Undeclared variable named Settings in showSetup' -> #( #( 'Settings' ) )).
+		('#declare:on: is not yet implemented' -> #( #( 'declare:' ) )).
+		('ZeroDivide' -> #(  )) } do: [ :each | self assert: (finder textsNamedIn: each key) equals: each value ]
+]
+
+{ #category : 'tests' }
 BrkRepairedResolutionTest >> testOpensEachRepositoryAtItsFirstAddress [
 	"As when Iceberg makes the clone itself."
 
@@ -210,6 +400,36 @@ BrkRepairedResolutionTest >> testOpensEachRepositoryAtItsFirstAddress [
 	self assert: clones copies asArray equals: {
 		('o/a' -> 'v1.0.0').
 		('o/b' -> nil) }
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testPrereleaseIsAVersion [
+	"When there is no other. A first version would come before it."
+
+	| resolution |
+	self add: 'A' version: 'v1.0.0' baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:main'' ]'.
+	self add: 'B' version: 'v2.0.0-alpha' baseline: 'spec package: ''B'''.
+	self add: 'B' version: 'v2.0.0-beta' baseline: 'spec package: ''B'''.
+	resolution := self run.
+	self
+		assert: (self textsOf: resolution)
+		equals: #( 'github://o/a v1.0.0: Write `github://o/b:v2.0.0-beta` instead of `github://o/b:main`.' ).
+	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testPrereleaseIsNotNamedBesideReleases [
+	"The resolver of Pharo would fail."
+
+	| resolution |
+	self add: 'A' version: 'v1.0.0' baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v2.x'' ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B'''.
+	self add: 'B' version: 'v2.0.0-beta' baseline: 'spec package: ''B'''.
+	resolution := self run.
+	self
+		assert: (self textsOf: resolution)
+		equals: #( 'github://o/a v1.0.0: Write `github://o/b:v1.0.0` instead of `github://o/b:v2.x`.' ).
+	self assert: resolution resolvesOnceRepaired
 ]
 
 { #category : 'tests' }
@@ -245,6 +465,28 @@ BrkRepairedResolutionTest >> testRemovedGroupIsGivenBack [
 	note := fault asJSON at: 'note'.
 	self assert: (note beginsWith: '`v1.1.0` of B removed the group `Tools`, which `v1.0.0` has.') description: [ note ].
 	self assert: (fault places collect: [ :each | each at: 'version' ] as: Array) equals: #( 'v1.0.0' 'v1.0.0' )
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testRepairOfAVersionThatIsNoLongerTakenIsNotNeeded [
+	"The old version of C has a fault. Then A must take the new one, which has none."
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline:
+		'spec baseline: ''C'' with: [ spec repository: ''github://o/c:v1.0.0'' ]; baseline: ''D'' with: [ spec repository: ''github://o/d:v1.0.0'' ]'.
+	self add: 'D' version: 'v1.0.0' baseline: 'spec baseline: ''C'' with: [ spec repository: ''github://o/c:v2.0.0'' ]'.
+	self add: 'C' version: 'v1.0.0' baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:main'' ]'.
+	self add: 'C' version: 'v2.0.0' baseline: 'spec package: ''C'''.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B'''.
+	resolution := self run.
+	self
+		assert: (self textsOf: resolution)
+		equals: #( 'github://o/a v1.0.0: Write `github://o/c:v2.0.0` instead of `github://o/c:v1.0.0`.' ).
+	self assert: resolution faults size equals: 1.
+	self assert: resolution resolvesOnceRepaired
 ]
 
 { #category : 'tests' }
@@ -298,6 +540,26 @@ BrkRepairedResolutionTest >> testRepositoryWithoutVersionNeedsAFirstOne [
 		hasSameElements:
 			#( 'github://o/b nil: Publish a first version, such as `v1.0.0`, from the branch `main`. A baseline can name only a version.'
 			   'github://o/a v1.0.0: Write `github://o/b:v1.0.0` instead of `github://o/b`.' ).
+	self assert: resolution resolvesOnceRepaired
+]
+
+{ #category : 'tests' }
+BrkRepairedResolutionTest >> testTwoRemovedGroupsComeBackTogether [
+	"No version has both."
+
+	| resolution |
+	self
+		add: 'A'
+		version: 'v1.0.0'
+		baseline: 'spec baseline: ''B'' with: [ spec repository: ''github://o/b:v1.0.0''; loads: #( ''G1'' ''G2'' ) ]'.
+	self add: 'B' version: 'v1.0.0' baseline: 'spec package: ''B''; group: ''G1'' with: #( ''B'' )'.
+	self add: 'B' version: 'v1.1.0' baseline: 'spec package: ''B''; group: ''G2'' with: #( ''B'' )'.
+	self add: 'B' version: 'v1.2.0' baseline: 'spec package: ''B'''.
+	resolution := self run.
+	self
+		assertCollection: (self textsOf: resolution)
+		hasSameElements: #( 'github://o/b v1.2.0: Publish `v1.2.1` with the group `G1`, as `v1.0.0` has it.'
+			   'github://o/b v1.2.0: Publish `v1.2.1` with the group `G2`, as `v1.1.0` has it.' ).
 	self assert: resolution resolvesOnceRepaired
 ]
 

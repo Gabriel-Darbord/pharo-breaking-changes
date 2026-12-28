@@ -22,6 +22,14 @@ BrkFirstVersion class >> in: aRepository from: aBranchName [
 		  yourself
 ]
 
+{ #category : 'testing' }
+BrkFirstVersion >> changesAnyOf: aCollection [
+
+	^ aCollection includes: {
+		  repository.
+		  self newVersion }
+]
+
 { #category : 'accessing' }
 BrkFirstVersion >> newVersion [
 

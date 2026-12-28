@@ -8,7 +8,8 @@ Class {
 	#superclass : 'BrkRepair',
 	#instVars : [
 		'from',
-		'to'
+		'to',
+		'isNeeded'
 	],
 	#category : 'BreakingChanges-Resolver',
 	#package : 'BreakingChanges-Resolver'
@@ -28,7 +29,7 @@ BrkLineRepair >> amend: aBaselineDefinitions of: aRepository at: aVersion [
 	"Most baselines write the whole address. The others put it together from pieces."
 
 	| definitions |
-	(aRepository = repository and: [ aVersion printString = version ]) ifFalse: [ ^ aBaselineDefinitions ].
+	(self changes: aRepository at: aVersion) ifFalse: [ ^ aBaselineDefinitions ].
 	definitions := aBaselineDefinitions definitions.
 	definitions := (definitions anySatisfy: [ :each | self isWrittenIn: each ])
 		               ifTrue: [
@@ -67,6 +68,12 @@ BrkLineRepair >> asJSON [
 		  yourself
 ]
 
+{ #category : 'initialization' }
+BrkLineRepair >> beNeeded [
+
+	isNeeded := true
+]
+
 { #category : 'private' }
 BrkLineRepair >> computed: aString [
 
@@ -81,23 +88,18 @@ BrkLineRepair >> computed: aString [
 			  nextPutAll: ' ] ifFalse: [ address ] ])' ]
 ]
 
-{ #category : 'private' }
-BrkLineRepair >> definition: aDefinition withSource: aString [
-
-	^ MCMethodDefinition
-		  className: aDefinition className
-		  classIsMeta: aDefinition classIsMeta
-		  selector: aDefinition selector
-		  category: aDefinition category
-		  timeStamp: ''
-		  source: aString
-]
-
 { #category : 'accessing' }
 BrkLineRepair >> from [
 	"What the baseline has now."
 
 	^ from
+]
+
+{ #category : 'testing' }
+BrkLineRepair >> isNeeded [
+	"The baseline asks for something that the other versions do not have."
+
+	^ isNeeded
 ]
 
 { #category : 'private' }
@@ -111,7 +113,8 @@ BrkLineRepair >> isWrittenIn: aDefinition [
 BrkLineRepair >> setFrom: aDescription to: anotherDescription [
 
 	from := aDescription.
-	to := anotherDescription
+	to := anotherDescription.
+	isNeeded := false
 ]
 
 { #category : 'accessing' }

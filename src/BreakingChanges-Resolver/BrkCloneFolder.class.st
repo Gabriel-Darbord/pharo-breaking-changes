@@ -114,7 +114,14 @@ BrkCloneFolder >> hasVersions: aName [
 		    stream
 			    nextPutAll: 'git -C ';
 			    nextPutAll: (self quote: (folder / aName) fullName);
-			    nextPutAll: ' tag 2> /dev/null | grep -Eq "^v?[0-9]+(\.[0-9]+)+$"' ])) = 0
+			    nextPutAll: ' tag 2> /dev/null | grep -Eq "^v?[0-9]+(\.[0-9]+)+(-[0-9A-Za-z.-]*[0-9A-Za-z])?$"' ])) = 0
+]
+
+{ #category : 'testing' }
+BrkCloneFolder >> isInside: aName [
+	"A baseline can write any address. `..` would lead Git to a repository that is no clone of mine."
+
+	^ ('/' split: aName) noneSatisfy: [ :each | #( '' '.' '..' ) includes: each ]
 ]
 
 { #category : 'private' }
@@ -127,7 +134,10 @@ BrkCloneFolder >> markOf: aName [
 BrkCloneFolder >> problemOf: aName [
 	"Bring the clone of `owner/name` up to date. Answer nil, or why it cannot be read."
 
-	^ problems at: aName ifAbsentPut: [ self refresh: aName ]
+	^ problems at: aName ifAbsentPut: [
+		  (self isInside: aName)
+			  ifTrue: [ self refresh: aName ]
+			  ifFalse: [ 'there is no such public repository' ] ]
 ]
 
 { #category : 'private' }
@@ -145,15 +155,17 @@ BrkCloneFolder >> refresh: aName [
 
 { #category : 'private' }
 BrkCloneFolder >> script [
-	"Only the image that makes the folder of the mark works. A clone gets its name when it is complete, so that nobody reads half of it. GitHub asks for a name when there is no such repository. The user could have a password for it, but the answer must be the one that everybody gets. An empty repository has no default branch to find, and this is no problem. The Pharo of Linux gives its own libraries to the programs that it starts, and they can be too old for Git."
+	"Only the image that makes the folder of the mark works. A clone gets its name when it is complete, so that nobody reads half of it. GitHub asks for a name when there is no such repository. The user could have a password for it, but the answer must be the one that everybody gets. The default branch of a project can change, and a fetch does not say so. An empty repository has none, and this is no problem. The Pharo of Linux gives its own libraries to the programs that it starts, and they can be too old for Git."
 
-	^ 'export GIT_TERMINAL_PROMPT=0
+	^ 'export GIT_TERMINAL_PROMPT=0 LC_ALL=C
 unset LD_LIBRARY_PATH
 quiet() { git -c credential.helper= "$@" >> "$mark/log" 2>&1; }
 refresh() {
 	if [ -d "$clone/.git" ]; then
 		quiet -C "$clone" fetch --force --tags --prune --prune-tags origin || return 1
-		quiet -C "$clone" rev-parse --verify origin/HEAD || quiet -C "$clone" remote set-head origin --auto || true
+		quiet -C "$clone" remote set-head origin --auto && return 0
+		grep -q "Cannot determine remote HEAD" "$mark/log" || return 1
+		quiet -C "$clone" remote set-head origin --delete || true
 	else
 		rm -rf "$mark/clone"
 		quiet clone "https://github.com/$name.git" "$mark/clone" || return 1

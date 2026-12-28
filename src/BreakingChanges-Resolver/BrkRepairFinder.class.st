@@ -30,6 +30,24 @@ BrkRepairFinder >> adviceFor: anError [
 	^ self advices at: anError kind ifAbsent: [ 'No rule knows this error. A person must decide.' ]
 ]
 
+{ #category : 'rules' }
+BrkRepairFinder >> adviceForGroup: aName of: aCandidate [
+
+	| last |
+	last := self lastVersionOf: aCandidate with: aName where: [ :each | true ].
+	^ last
+		  ifNil: [
+			  'Do not ask for `{1}`: no version of {2} has it.' format: {
+				  aName.
+				  aCandidate project } ]
+		  ifNotNil: [
+			  'Do not ask for `{1}`: `{2}` of {3} does not have it, and `{4}` is the last one that does.' format: {
+				  aName.
+				  aCandidate version printString.
+				  aCandidate project.
+				  last printString } ]
+]
+
 { #category : 'faults' }
 BrkRepairFinder >> advices [
 	"What a person must do about the other kinds."
@@ -57,13 +75,16 @@ BrkRepairFinder >> advise: aString for: aRequester [
 
 { #category : 'rules' }
 BrkRepairFinder >> askOneMajor: anError in: aRequirement [
-	"All must ask for the same first number: the highest one, which somebody needs. When a line asks what I wrote there myself, that line follows the others."
+	"All must ask for the same first number: the highest one, which somebody needs. When a line asks what I wrote there myself, that line follows the others. A first number that no version has counts for nobody."
 
-	| asking others top target |
-	asking := self requirementsAbout: aRequirement repository.
-	others := asking reject: [ :each | self isMine: each ].
-	top := ((others ifEmpty: [ asking ]) collect: [ :each | each minimum major ]) max.
-	target := ((self releasesOf: aRequirement repository) select: [ :each | each major = top ]) max.
+	| repository majors asking possible others top target |
+	repository := aRequirement repository.
+	majors := (self versionsOf: repository) collect: [ :each | each major ] as: Set.
+	asking := self requirementsAbout: repository.
+	possible := asking select: [ :each | majors includes: each minimum major ].
+	others := possible reject: [ :each | self isFollower: each ].
+	top := ((others ifEmpty: [ possible ]) collect: [ :each | each minimum major ]) max.
+	target := self newestReleaseOf: repository major: top.
 	^ asking select: [ :each | each minimum major ~= top and: [ (self isUser: each from) not ] ] thenCollect: [ :each |
 		  (self
 			   fault: anError
@@ -119,11 +140,17 @@ BrkRepairFinder >> branchOf: aCandidate has: aBlock ifNot: anotherBlock [
 { #category : 'reading' }
 BrkRepairFinder >> does: aCandidate name: aName [
 
+	^ self doesVersion: aCandidate version of: aCandidate name: aName
+]
+
+{ #category : 'reading' }
+BrkRepairFinder >> doesVersion: aVersion of: aCandidate name: aName [
+
 	^ self
 		  text: (self
 			   textOf: aCandidate project
 			   in: aCandidate repository
-			   at: aCandidate version
+			   at: aVersion
 			   ifNone: [ ^ false ])
 		  names: aName
 ]
@@ -133,7 +160,7 @@ BrkRepairFinder >> explain: aFault group: aName of: aCandidate lastIn: aVersion 
 	"Say which version removed the group, and where it was."
 
 	| remover |
-	remover := ((self releasesOf: aCandidate repository) select: [ :each | each > aVersion ]) min.
+	remover := (self releasesAmong: ((self versionsOf: aCandidate repository) select: [ :each | each > aVersion ])) min.
 	aFault
 		note:
 			('`{1}` of {2} removed the group `{3}`, which `{4}` has. A version that removes a group must have a new first number: until then, the resolver gives it to all who ask for `v{5}`.'
@@ -183,6 +210,22 @@ BrkRepairFinder >> faultsOf: anError [
 ]
 
 { #category : 'rules' }
+BrkRepairFinder >> giveBack: aName to: aCandidate from: aVersion [
+	"The next version has all that the newest one has, and the group with what is still there of it."
+
+	| definitions members |
+	definitions := source definitionsOf: aCandidate project in: aCandidate repository at: aVersion.
+	members := (self membersOf: aName in: definitions) select: [ :each | self does: aCandidate name: each ].
+	^ BrkGroupRepair
+		  in: aCandidate repository
+		  at: aCandidate version printString
+		  group: aName
+		  with: members
+		  lastWith: aVersion printString
+		  newVersion: (self versionAfter: aCandidate version)
+]
+
+{ #category : 'rules' }
 BrkRepairFinder >> giveBaseline: anError in: aRequirement [
 
 	| subject asking |
@@ -204,9 +247,9 @@ BrkRepairFinder >> giveBaseline: anError in: aRequirement [
 
 { #category : 'rules' }
 BrkRepairFinder >> giveGroup: anError in: aRequirement [
-	"Either the baseline names something that it does not declare, or somebody asks for a group that this version does not have."
+	"Either the baseline names something that it does not declare, or somebody asks for a group that this version does not have. Who asks for another first number did not choose this version: that is a conflict, and it has a fault of its own."
 
-	| subject group asking last |
+	| subject group asking |
 	subject := resolution subjectOf: anError.
 	group := self groupIn: anError text.
 	(self isUser: subject) ifTrue: [ ^ self undecided: anError in: aRequirement ].
@@ -221,45 +264,45 @@ BrkRepairFinder >> giveGroup: anError in: aRequirement [
 				    branchOf: subject
 				    has: [ :text | (self text: text names: group) not ]
 				    ifNot: [ self advise: ('Declare `{1}`, or remove this name.' format: { group }) for: subject ])) } ].
-	last := self lastVersionBefore: subject with: [ :text | self text: text names: group ].
-	^ asking collect: [ :each |
-		  | fault |
-		  fault := self
-			           fault: anError
-			           of: each from
-			           texts: (self textsOf: each forGroup: group)
-			           repair: (self
-				            giveGroup: group
-				            to: subject
-				            from: last
-				            askedBy: each from).
-		  last ifNotNil: [
-			  self
-				  explain: fault
-				  group: group
-				  of: subject
-				  lastIn: last ].
-		  fault ]
+	^ asking select: [ :each | each minimum major = subject version major ] thenCollect: [ :each |
+		  self
+			  giveGroup: group
+			  of: subject
+			  to: each
+			  for: anError ]
 ]
 
 { #category : 'rules' }
-BrkRepairFinder >> giveGroup: aName to: aCandidate from: aVersion askedBy: anAsker [
+BrkRepairFinder >> giveGroup: aName of: aCandidate to: aRequirement for: anError [
+	"An older version with the same first number says that the group was removed. Else a newer first number can have it."
 
-	^ self branchOf: aCandidate has: [ :text | self text: text names: aName ] ifNot: [
-		  aVersion
-			  ifNil: [
-				  self
-					  advise: ('Do not ask for `{1}`: no version of {2} has it.' format: {
-						   aName.
-						   aCandidate project })
-					  for: anAsker ]
-			  ifNotNil: [
-				  BrkGroupRepair
-					  in: aCandidate repository
-					  at: aCandidate version printString
-					  group: aName
-					  lastWith: aVersion printString
-					  newVersion: (self versionAfter: aCandidate version) ] ]
+	| before fault |
+	before := self
+		          lastVersionOf: aCandidate
+		          with: aName
+		          where: [ :each | each major = aCandidate version major and: [ each < aCandidate version ] ].
+	before ifNil: [
+		(self nextReleaseOf: aCandidate with: aName) ifNotNil: [ :next |
+			^ self
+				  fault: anError
+				  of: aRequirement from
+				  texts: (self textsOf: aRequirement)
+				  repair: (self repairLineOf: aRequirement for: next) beNeeded ] ].
+	fault := self
+		         fault: anError
+		         of: aRequirement from
+		         texts: (self textsOf: aRequirement forGroup: aName)
+		         repair: (self branchOf: aCandidate has: [ :text | self text: text names: aName ] ifNot: [
+			          before
+				          ifNil: [ self advise: (self adviceForGroup: aName of: aCandidate) for: aRequirement from ]
+				          ifNotNil: [ self giveBack: aName to: aCandidate from: before ] ]).
+	before ifNotNil: [
+		self
+			explain: fault
+			group: aName
+			of: aCandidate
+			lastIn: before ].
+	^ fault
 ]
 
 { #category : 'reading' }
@@ -279,10 +322,10 @@ BrkRepairFinder >> hasUnreadVersions: aDescription [
 ]
 
 { #category : 'testing' }
-BrkRepairFinder >> isMine: aRequirement [
-	"Whether one of my repairs wrote what this baseline asks."
+BrkRepairFinder >> isFollower: aRequirement [
+	"Whether one of my repairs wrote what this baseline asks, and could have written another version."
 
-	^ (self repairOf: aRequirement) isNotNil
+	^ (self repairOf: aRequirement) ifNil: [ false ] ifNotNil: [ :repair | repair isNeeded not ]
 ]
 
 { #category : 'testing' }
@@ -300,20 +343,13 @@ BrkRepairFinder >> isVersion: aVersion [
 ]
 
 { #category : 'versions' }
-BrkRepairFinder >> lastVersionBefore: aCandidate with: aBlock [
-	"The last version with the same first number whose baseline passes the test, or nil."
+BrkRepairFinder >> lastVersionOf: aCandidate with: aGroupName where: aBlock [
+	"The last version whose baseline names the group, or nil. All spellings count here, the usual one first."
 
-	| before |
-	before := (self releasesOf: aCandidate repository) select: [ :each |
-		          each major = aCandidate version major and: [ each < aCandidate version ] ].
-	^ (before sorted: [ :one :other | one > other ])
-		  detect: [ :each |
-			  aBlock value: (self
-				   textOf: aCandidate project
-				   in: aCandidate repository
-				   at: each
-				   ifNone: [ '' ]) ]
-		  ifNone: [ nil ]
+	^ (((self versionsOf: aCandidate repository) select: aBlock) sorted: [ :one :other |
+		   one = other
+			   ifTrue: [ one isCanonical ]
+			   ifFalse: [ one > other ] ]) detect: [ :each | self doesVersion: each of: aCandidate name: aGroupName ] ifNone: [ nil ]
 ]
 
 { #category : 'versions' }
@@ -326,6 +362,24 @@ BrkRepairFinder >> majorIn: aDescription [
 		          ifFalse: [ digits ].
 	digits := digits copyUpTo: $..
 	^ (digits isNotEmpty and: [ digits allSatisfy: [ :each | each isDigit ] ]) ifTrue: [ digits asInteger ]
+]
+
+{ #category : 'reading' }
+BrkRepairFinder >> membersOf: aGroupName in: someDefinitions [
+	"What the baseline puts in the group. It can do so in several places, and I read only the names that it writes."
+
+	| members |
+	members := Set new.
+	someDefinitions select: [ :each | each isMethodDefinition ] thenDo: [ :definition |
+		(OCParser parseFaultyMethod: definition source) allChildren
+			select: [ :each | self puts: each inGroup: aGroupName ]
+			thenDo: [ :each |
+				| value |
+				value := each arguments second value.
+				value isString
+					ifTrue: [ members add: value asString ]
+					ifFalse: [ members addAll: (value collect: [ :name | name asString ]) ] ] ].
+	^ members asArray sorted
 ]
 
 { #category : 'private' }
@@ -341,7 +395,7 @@ BrkRepairFinder >> nameOfVersion: aVersion [
 BrkRepairFinder >> nameVersion: anError in: aRequirement [
 	"The baseline asks for a branch, for nothing, or for a version that is not there."
 
-	| asker written repository releases repair |
+	| asker written repository hasNone repair |
 	(aRequirement isNil or: [ self isUser: aRequirement from ]) ifTrue: [ ^ self undecided: anError in: aRequirement ].
 	asker := aRequirement from.
 	aRequirement asked repositoryDescriptions size = 1 ifFalse: [
@@ -358,19 +412,19 @@ BrkRepairFinder >> nameVersion: anError in: aRequirement [
 			   texts: (self textsOf: aRequirement)
 			   repair: (self advise: 'Ask for a Git repository that has versions.' for: asker)) } ].
 	repository := source repositoryUrlOf: written.
-	releases := self releasesOf: repository.
-	(releases isEmpty and: [ self hasUnreadVersions: written ]) ifTrue: [
+	hasNone := (self versionsOf: repository) isEmpty.
+	(hasNone and: [ self hasUnreadVersions: written ]) ifTrue: [
 		^ { (self
 			   fault: anError
 			   of: asker
 			   texts: (self textsOf: aRequirement)
 			   repair: (self advise: self unreadAdvice for: asker)) } ].
-	repair := releases
-		          ifEmpty: [ BrkFirstVersion in: repository from: (self branchIn: written) ]
-		          ifNotEmpty: [
+	repair := hasNone
+		          ifTrue: [ BrkFirstVersion in: repository from: (self branchIn: written) ]
+		          ifFalse: [
 		          self
 			          repairLineOf: aRequirement
-			          for: (self versionFor: written project: (self projectOf: aRequirement asked) among: releases) ].
+			          for: (self versionFor: written project: (self projectOf: aRequirement asked) in: repository) ].
 	^ { ((self
 		    fault: anError
 		    of: asker
@@ -384,6 +438,26 @@ BrkRepairFinder >> nameVersion: anError in: aRequirement [
 BrkRepairFinder >> newestReleaseOf: aRepository ifNone: aBlock [
 
 	^ (self releasesOf: aRepository) ifEmpty: aBlock ifNotEmpty: [ :releases | releases max ]
+]
+
+{ #category : 'versions' }
+BrkRepairFinder >> newestReleaseOf: aRepository major: anInteger [
+	"The one that the resolver takes for this first number. At least one version has it."
+
+	^ (self releasesAmong: ((self versionsOf: aRepository) select: [ :each | each major = anInteger ])) max
+]
+
+{ #category : 'versions' }
+BrkRepairFinder >> nextReleaseOf: aCandidate with: aGroupName [
+	"The version that the resolver takes for the next first number whose newest version has the group, or nil. The next one, and not the last one, asks for the fewest changes."
+
+	| majors |
+	majors := (self versionsToNameOf: aCandidate repository) collect: [ :each | each major ] as: Set.
+	(majors asArray sorted select: [ :each | each > aCandidate version major ]) do: [ :each |
+		| newest |
+		newest := self newestReleaseOf: aCandidate repository major: each.
+		(self doesVersion: newest of: aCandidate name: aGroupName) ifTrue: [ ^ newest ] ].
+	^ nil
 ]
 
 { #category : 'making' }
@@ -435,6 +509,14 @@ BrkRepairFinder >> publishedDescriptionIn: aRequirement [
 	^ (self repairOf: aRequirement) ifNil: [ aRequirement asked repositoryDescriptions first ] ifNotNil: [ :repair | repair from ]
 ]
 
+{ #category : 'reading' }
+BrkRepairFinder >> puts: aNode inGroup: aGroupName [
+
+	^ aNode isMessage and: [
+		  aNode selector = #group:with: and: [
+			  (aNode arguments allSatisfy: [ :each | each isLiteralNode ]) and: [ aNode arguments first value asString = aGroupName ] ] ]
+]
+
 { #category : 'versions' }
 BrkRepairFinder >> refIn: aDescription [
 	"What is written after the name of the repository, or nil."
@@ -445,17 +527,20 @@ BrkRepairFinder >> refIn: aDescription [
 ]
 
 { #category : 'versions' }
-BrkRepairFinder >> releasesOf: aRepository [
-	"Those with the usual spelling, when there are some: `10062019` is a number too."
+BrkRepairFinder >> releasesAmong: versions [
+	"Those with the usual spelling, when there are some: `10062019` is a number too. A version such as `v2.0.0-beta` counts when there is no other: a baseline can name it."
 
-	| numbers releases usual |
-	numbers := self class environment at: #MetacelloSemanticVersionNumber.
-	releases := (source versionsOf: aRepository ifFail: [ :text | ^ #(  ) ])
-		            select: [ :each | numbers isSemanticVersion: each name ]
-		            thenCollect: [ :each | numbers fromVersionString: each name ].
-	releases := releases reject: [ :each | each isPrerelease ].
+	| releases usual |
+	releases := versions reject: [ :each | each isPrerelease ].
+	releases ifEmpty: [ ^ versions ].
 	usual := releases select: [ :each | each isCanonical ].
-	^ (usual ifEmpty: [ releases ]) asArray
+	^ usual ifEmpty: [ releases ]
+]
+
+{ #category : 'versions' }
+BrkRepairFinder >> releasesOf: aRepository [
+
+	^ self releasesAmong: (self versionsOf: aRepository)
 ]
 
 { #category : 'making' }
@@ -495,7 +580,7 @@ BrkRepairFinder >> requirementsAbout: aRepository [
 
 { #category : 'faults' }
 BrkRepairFinder >> rules [
-	"The method for each kind of error that has a repair."
+	"The method for each kind of error that has a rule of its own."
 
 	^ {
 		  (#unversionedReference -> #nameVersion:in:).
@@ -503,7 +588,8 @@ BrkRepairFinder >> rules [
 		  (#missingVersion -> #nameVersion:in:).
 		  (#majorConflict -> #askOneMajor:in:).
 		  (#missingGroup -> #giveGroup:in:).
-		  (#missingBaseline -> #giveBaseline:in:) } asDictionary
+		  (#missingBaseline -> #giveBaseline:in:).
+		  (#baselineFailure -> #showFailure:in:) } asDictionary
 ]
 
 { #category : 'versions' }
@@ -521,6 +607,21 @@ BrkRepairFinder >> setResolution: aResolution source: aRepairedSource repairs: a
 	resolution := aResolution.
 	source := aRepairedSource.
 	repairs := aCollection
+]
+
+{ #category : 'rules' }
+BrkRepairFinder >> showFailure: anError in: aRequirement [
+	"The baseline is run, and an error stops it. The text of the error often names something that the baseline has."
+
+	| subject fault |
+	subject := resolution subjectOf: anError.
+	fault := self
+		         fault: anError
+		         of: subject
+		         texts: (self textsNamedIn: anError text)
+		         repair: (self advise: (self adviceFor: anError) for: subject).
+	fault places do: [ :each | each at: 'does' put: 'does not run' ].
+	^ { fault }
 ]
 
 { #category : 'reading' }
@@ -565,6 +666,20 @@ BrkRepairFinder >> textsAfter: aName in: aString [
 		(rest isNotEmpty and: [ rest first isAlphaNumeric or: [ '-_.' includes: rest first ] ]) ifFalse: [
 			texts add: (rest first: (rest size min: 20)) ] ].
 	^ texts
+]
+
+{ #category : 'private' }
+BrkRepairFinder >> textsNamedIn: aString [
+	"`Undeclared variable named X in y` and `#x:y: is not yet implemented` say what to look for. In the code, something comes after each colon."
+
+	^ #( 'named ([A-Za-z]\w*)' '#([A-Za-z]\w*\:?)' )
+		  collect: [ :each |
+			  | regex |
+			  regex := each asRegex.
+			  (regex search: aString)
+				  ifTrue: [ { (regex subexpression: 2) } ]
+				  ifFalse: [ #(  ) ] ]
+		  thenReject: [ :each | each isEmpty ]
 ]
 
 { #category : 'private' }
@@ -643,14 +758,35 @@ BrkRepairFinder >> versionAfter: aVersion [
 ]
 
 { #category : 'versions' }
-BrkRepairFinder >> versionFor: aDescription project: aProjectName among: releases [
+BrkRepairFinder >> versionFor: aDescription project: aProjectName in: aRepository [
 	"The newest version with the first number that the baseline seems to want: the one that it writes, as in `3.5.x`, or the one that the others use, or the last one."
 
-	| wanted |
+	| versions wanted |
+	versions := self versionsToNameOf: aRepository.
 	wanted := {
 		          (self majorIn: aDescription).
 		          (self selectedMajorOf: aProjectName) }
-		          detect: [ :major | releases anySatisfy: [ :each | each major = major ] ]
-		          ifNone: [ releases max major ].
-	^ (releases select: [ :each | each major = wanted ]) max
+		          detect: [ :major | versions anySatisfy: [ :each | each major = major ] ]
+		          ifNone: [ (self releasesAmong: versions) max major ].
+	^ self newestReleaseOf: aRepository major: wanted
+]
+
+{ #category : 'versions' }
+BrkRepairFinder >> versionsOf: aRepository [
+	"All that the resolver knows as a number."
+
+	| numbers |
+	numbers := self class environment at: #MetacelloSemanticVersionNumber.
+	^ (source versionsOf: aRepository ifFail: [ :text | ^ #(  ) ])
+		  select: [ :each | numbers isSemanticVersion: each name ]
+		  thenCollect: [ :each | numbers fromVersionString: each name ]
+]
+
+{ #category : 'versions' }
+BrkRepairFinder >> versionsToNameOf: aRepository [
+	"Those that a repair can write. The resolver of Pharo fails when a baseline asks for `v2.0.0-beta` and the repository has only releases with other first numbers."
+
+	| versions |
+	versions := self versionsOf: aRepository.
+	^ (versions reject: [ :each | each isPrerelease ]) ifEmpty: [ versions ]
 ]

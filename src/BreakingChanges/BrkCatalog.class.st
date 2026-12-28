@@ -51,10 +51,13 @@ BrkCatalog class >> readJSON: aString [
 	projects := OrderedCollection new.
 	leftOut := OrderedCollection new.
 	((STONJSON fromString: aString) at: 'projects') do: [ :each |
-		| address |
+		| address repository |
 		address := (each at: 'repository_url' ifAbsent: [ nil ]) ifNil: [ 'a project without an address' ].
-		(regex matches: address)
-			ifTrue: [ projects add: (BrkReadyProject named: ((regex subexpression: 2) withoutSuffix: '.git')) ]
+		repository := (regex matches: address)
+			              ifTrue: [ (regex subexpression: 2) withoutSuffix: '.git' ]
+			              ifFalse: [ '' ].
+		(BrkReadyProject isName: repository)
+			ifTrue: [ projects add: (BrkReadyProject named: repository) ]
 			ifFalse: [ leftOut add: address ] ].
 	^ self new setProjects: projects leftOut: leftOut
 ]
@@ -84,6 +87,15 @@ BrkCatalog >> leftOut [
 	"The addresses that are not on GitHub."
 
 	^ leftOut
+]
+
+{ #category : 'accessing' }
+BrkCatalog >> nameOf: aProject [
+	"With its version when the list has several ones of this project."
+
+	^ (projects count: [ :each | each name sameAs: aProject name ]) = 1
+		  ifTrue: [ aProject name ]
+		  ifFalse: [ aProject label ]
 ]
 
 { #category : 'accessing' }
@@ -118,10 +130,11 @@ BrkCatalog >> reachedFrom: aName in: aDictionary [
 
 { #category : 'ordering' }
 BrkCatalog >> readNeeds [
-	"For each name, all the names that it needs, near or far."
+	"For each name, all the names that it needs, near or far, in any of its versions."
 
 	| direct |
-	direct := (projects collect: [ :each | each name asLowercase -> each askedNames ]) asDictionary.
+	direct := Dictionary new.
+	projects do: [ :each | (direct at: each name asLowercase ifAbsentPut: [ Set new ]) addAll: each askedNames ].
 	needs := direct keys collect: [ :each | each -> (self reachedFrom: each in: direct) ] as: Dictionary
 ]
 
@@ -148,26 +161,19 @@ BrkCatalog >> releases [
 
 { #category : 'running' }
 BrkCatalog >> runWith: aCheck [
-	"Check them all, those that others need first. My projects change their order, so the check gets them again."
+	"Check them all, those that others need first. My projects change their order, so the check gets them again. The newest version of a project can also be one that the list names."
 
 	aCheck prepareImagesFor: projects.
 	aCheck read: projects.
+	projects := self withoutDoubles: projects.
 	self sortByNeed.
 	aCheck resolve: projects
 ]
 
 { #category : 'initialization' }
 BrkCatalog >> setProjects: aCollection leftOut: addresses [
-	"One of each name. GitHub does not tell small letters from capital ones."
 
-	| names |
-	names := Set new.
-	projects := (aCollection reject: [ :each |
-		             | name isKnown |
-		             name := each name asLowercase.
-		             isKnown := names includes: name.
-		             names add: name.
-		             isKnown ]) asArray.
+	projects := self withoutDoubles: aCollection.
 	leftOut := addresses.
 	needs := Dictionary new
 ]
@@ -180,6 +186,22 @@ BrkCatalog >> sortByNeed [
 	counts := (projects collect: [ :each | each -> (self needersOf: each) ]) asDictionary.
 	projects := projects sorted: [ :one :other |
 		            (counts at: one) = (counts at: other)
-			            ifTrue: [ one name asLowercase <= other name asLowercase ]
+			            ifTrue: [ one label asLowercase <= other label asLowercase ]
 			            ifFalse: [ (counts at: one) > (counts at: other) ] ]
+]
+
+{ #category : 'private' }
+BrkCatalog >> withoutDoubles: aCollection [
+	"One of each name and version. GitHub does not tell small letters from capital ones."
+
+	| known |
+	known := Set new.
+	^ aCollection asArray select: [ :each |
+		  | key |
+		  key := {
+			         each name asLowercase.
+			         each version }.
+		  (known includes: key) not and: [
+			  known add: key.
+			  true ] ]
 ]

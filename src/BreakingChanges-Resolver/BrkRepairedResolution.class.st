@@ -69,6 +69,14 @@ BrkRepairedResolution >> groups: aCollection [
 ]
 
 { #category : 'private' }
+BrkRepairedResolution >> keepWhatIsNeeded [
+	"A round can meet a version that the other repairs then replace. Its faults ask nothing of anybody. I look only at what the last round read, which has no error: an error would hide what is behind it."
+
+	faults do: [ :fault | fault keepRepairs: [ :each | each canBeTried and: [ each changesAnyOf: source baselinesRead ] ] ].
+	faults := faults reject: [ :each | each repairs isEmpty ]
+]
+
+{ #category : 'private' }
 BrkRepairedResolution >> learn: someFaults [
 	"Answer whether there is something new to try. A repair that I already tried did not help."
 
@@ -162,7 +170,8 @@ BrkRepairedResolution >> run [
 		found := (BrkRepairFinder for: resolution source: source repairs: self tried) faults.
 		rounds := rounds + 1.
 		(self learn: found) and: [ rounds < self limit ] ] whileTrue.
-	left := faults select: [ :each | found anySatisfy: [ :other | other key = each key ] ]
+	left := faults select: [ :each | found anySatisfy: [ :other | other key = each key ] ].
+	self resolvesOnceRepaired ifTrue: [ self keepWhatIsNeeded ]
 ]
 
 { #category : 'initialization' }

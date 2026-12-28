@@ -97,6 +97,29 @@ BrkReadyCheckTest >> testTheJobSaysWhatToResolve [
 	self assert: (job at: 'clones') equals: (folder / 'clones') fullName
 ]
 
+{ #category : 'tests' }
+BrkReadyCheckTest >> testTwoVersionsOfOneProject [
+	"They are resolved at the same time, and each one gets its own answer."
+
+	| projects image |
+	projects := self projectsNamed: #( 'o/a' 'o/a' ).
+	projects second version: 'v2.0.0'.
+	image := BrkPaperImage new
+		         at: 'o/a' do: [ :job |
+			         (Delay forMilliseconds: 50) wait.
+			         self
+				         write: (self readyAnswer
+					          at: 'resolves' put: (job at: 'version') = 'v2.0.0';
+					          yourself)
+				         for: job ];
+		         yourself.
+	check images: {
+		image.
+		image }.
+	check resolve: projects.
+	self assert: (projects collect: [ :each | each state ]) equals: #( repairable ready )
+]
+
 { #category : 'private' }
 BrkReadyCheckTest >> write: aDictionary for: aJob [
 

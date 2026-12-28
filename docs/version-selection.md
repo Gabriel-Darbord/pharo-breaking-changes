@@ -15,7 +15,8 @@ bin/breaking-changes ready moosetechnology/Moose v13.0.0
 ```
 
 The project must be on GitHub. Without a version, the newest one is checked. Tags
-with the usual spelling, such as `v1.2.0`, count first. Then come `1.2.0` and `1.2`.
+with the usual spelling, such as `v1.2.0`, count first. Then come `1.2.0` and `1.2`. A
+version such as `v2.0.0-beta` counts only when there is no other.
 
 ## What it says
 
@@ -60,7 +61,11 @@ moosetechnology/Moose v13.0.0
 pharo-contributions/XML-XMLParser
 ```
 
-It can also be the JSON of [pharo-catalog](https://github.com/guillep/pharo-catalog).
+One project can be there several times, with different versions. Each version is then
+checked, and the report writes it beside the name of the project.
+
+The list can also be the JSON of
+[pharo-catalog](https://github.com/guillep/pharo-catalog).
 
 | Option | What it does |
 | --- | --- |
@@ -73,6 +78,8 @@ It can also be the JSON of [pharo-catalog](https://github.com/guillep/pharo-cata
   the part *Not checked* of the report, with the reason. The others continue.
 - The report begins with the repairs. The first ones help the most projects. For the
   same number of projects, the ones that are enough alone come first.
+- When a person must decide, the report also has the words of the resolver, and the line
+  of the baseline when the tool finds it.
 - Every list of the report has a fixed order, and only the day is written. So two runs
   on the same day give the same report, when nobody published anything between them.
 
@@ -90,10 +97,10 @@ of the resolver, and has one rule for each kind:
 
 | The error | The repair |
 | --- | --- |
-| A baseline asks for a branch, for no version, or for a version that does not exist. | Name the newest version, with the first number that the other baselines use. |
+| A baseline asks for a branch, for no version, or for a version that does not exist. | Name the newest version, with the first number that the line already has, as in `3.5.x`, or that the other baselines use. |
 | The repository has no version at all. | Publish a first one, then name it. |
 | Two baselines ask for versions with different first numbers. | Ask for the highest one everywhere. |
-| A baseline asks for a group that the chosen version does not have. | Publish the next version with this group, when an older version has it. |
+| A baseline asks for a group that the chosen version does not have. | Publish the next version with this group, when an older version with the same first number has it. Else ask for the next first number whose newest version has it. |
 | Any other one, such as a baseline that does not run. | A person must decide. The page says where to begin. |
 
 When the default branch goes on from the newest version, and already has the repair,
@@ -103,6 +110,11 @@ An error hides what is behind it: the resolver does not read what that project n
 So the tool does as if the repair was made, and resolves again, until no error is
 left or no rule can help. Nothing is written in the repositories. The page says when
 the project *resolves once the repairs are made*, because this was tried.
+
+- A repair can replace a version that had faults of its own. When the project resolves
+  in the end, the page has only the faults of the versions that are still read.
+- To give a group back, the tool adds it to the newest baseline. The group gets what the
+  older version put in it, without the packages that are no longer there.
 
 ## What it does not say
 
@@ -117,4 +129,4 @@ the project *resolves once the repairs are made*, because this was tried.
   project that you do not trust.
 
 The clones of the repositories are in `local/ready-clones`. Each run brings them up
-to date.
+to date: their branches, their tags, and which branch is the default one.

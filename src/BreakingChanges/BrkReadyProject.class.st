@@ -29,13 +29,21 @@ Class {
 	#tag : 'Ready'
 }
 
+{ #category : 'testing' }
+BrkReadyProject class >> isName: aString [
+	"Whether GitHub can have a repository `owner/name` with this name. The name is also a folder of the clones, so `..` must not leave it."
+
+	| parts |
+	parts := '/' split: aString.
+	^ parts size = 2 and: [
+		  parts allSatisfy: [ :each | (each matchesRegex: '[\w.\-]+') and: [ (#( '.' '..' ) includes: each) not ] ] ]
+]
+
 { #category : 'instance creation' }
 BrkReadyProject class >> named: aRepositoryName [
 	"`owner/name`, as GitHub writes it."
 
-	| parts |
-	parts := '/' split: aRepositoryName.
-	(parts size = 2 and: [ parts allSatisfy: [ :each | each matchesRegex: '[\w.\-]+' ] ]) ifFalse: [
+	(self isName: aRepositoryName) ifFalse: [
 		BrkError signal: aRepositoryName , ' is not the name of a repository of GitHub, such as moosetechnology/Moose' ].
 	^ self new setName: aRepositoryName
 ]
@@ -134,6 +142,13 @@ BrkReadyProject >> faults [
 ]
 
 { #category : 'accessing' }
+BrkReadyProject >> fileName [
+	"For what the check writes about me. A version can have a slash too."
+
+	^ (self label copyReplaceAll: '/' with: '__') copyReplaceAll: ' ' with: '__'
+]
+
+{ #category : 'accessing' }
 BrkReadyProject >> groups: aCollection [
 	"Without a group, the default one."
 
@@ -176,9 +191,9 @@ BrkReadyProject >> name [
 
 { #category : 'reading' }
 BrkReadyProject >> newestVersionAmong: tags [
-	"With the usual spelling, when there is one. A lone number is more often a date. Nil when no tag is a version."
+	"With the usual spelling, when there is one. A lone number is more often a date. A version such as `v2.0.0-beta` counts when there is no other. Nil when no tag is a version."
 
-	#( 'v\d+\.\d+\.\d+' 'v?\d+\.\d+(\.\d+)?' ) do: [ :pattern |
+	#( 'v\d+\.\d+\.\d+' 'v?\d+\.\d+(\.\d+)?' 'v?\d+\.\d+\.\d+-[0-9A-Za-z.\-]*[0-9A-Za-z]' ) do: [ :pattern |
 		| regex |
 		regex := pattern asRegex.
 		(tags select: [ :each | regex matches: each ]) ifNotEmpty: [ :versions |

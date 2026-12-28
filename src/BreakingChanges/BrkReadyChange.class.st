@@ -8,7 +8,8 @@ Class {
 		'text',
 		'isTried',
 		'lines',
-		'notes'
+		'notes',
+		'reasons'
 	],
 	#category : 'BreakingChanges-Ready',
 	#package : 'BreakingChanges',
@@ -24,6 +25,7 @@ BrkReadyChange class >> for: aRepair [
 { #category : 'adding' }
 BrkReadyChange >> addFault: aFault [
 
+	reasons add: aFault text.
 	aFault lines do: [ :each | lines at: each url put: each ].
 	aFault note ifNotNil: [ :note | notes add: note ]
 ]
@@ -46,13 +48,21 @@ BrkReadyChange >> notes [
 	^ notes asArray sorted
 ]
 
+{ #category : 'accessing' }
+BrkReadyChange >> reasons [
+	"What the resolver says about the faults. A person who must decide needs it, because my text can be the same for many reasons."
+
+	^ reasons asArray sorted
+]
+
 { #category : 'initialization' }
 BrkReadyChange >> setText: aString isTried: aBoolean [
 
 	text := aString.
 	isTried := aBoolean.
 	lines := Dictionary new.
-	notes := Set new
+	notes := Set new.
+	reasons := Set new
 ]
 
 { #category : 'accessing' }

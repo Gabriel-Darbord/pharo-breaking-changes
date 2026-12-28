@@ -1,15 +1,15 @@
 # Which projects are ready for the new version selection?
 
 This is the answer of `breaking-changes ready --catalog https://guillep.github.io/pharo-catalog/catalog.json`, of 2026-12-28,
-with `Pharo-15.0.0+SNAPSHOT.build.358.sha.909f16f14b722e82b5a833abc1ed0c87c5c1fefb (64 Bit)`. For each project, it checks the newest version.
+with `Pharo-15.0.0+SNAPSHOT.build.361.sha.973ac431d81b6e5fdcd6a1a46175eabe4e320580 (64 Bit)`. It checks the newest version of each project, unless the list names another one.
 
 | Answer | Projects |
 | --- | --- |
 | ready: it resolves as it is | 115 |
 | it resolves once the repairs are made | 27 |
 | a person must decide about a repair | 8 |
-| the check could not be done | 6 |
-| it has no version | 194 |
+| the check could not be done | 7 |
+| it has no version | 193 |
 
 ## The repairs
 
@@ -23,6 +23,7 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 - Publish `v1.6.3` with the group `Tools`, as `v1.6.1` has it.
   - [pharo-contributions/OrderPreservingDictionary v1.6.1, line 24](https://github.com/pharo-contributions/OrderPreservingDictionary/blob/v1.6.1/src/BaselineOfOrderPreservingDictionary/BaselineOfOrderPreservingDictionary.class.st#L24) declared the group: `group: 'Tools' with: #();`
   - [pharo-contributions/OrderPreservingDictionary v1.6.1, line 39](https://github.com/pharo-contributions/OrderPreservingDictionary/blob/v1.6.1/src/BaselineOfOrderPreservingDictionary/BaselineOfOrderPreservingDictionary.class.st#L39) declared the group: `spec group: 'Tools' with: #('Collections-OrderPreservingDictionary-GTExtensions') ]`
+  - [pharo-contributions/XML-XMLWriter 2.9.0, line 56](https://github.com/pharo-contributions/XML-XMLWriter/blob/2.9.0/src/BaselineOfXMLWriter/BaselineOfXMLWriter.class.st#L56) asks for it: `project: 'OrderPreservingDictionary Tools' copyFrom: 'OrderPreservingDictionary' with: [ spec loads: #('Tools') ]`
   - [pharo-contributions/XML-XMLWriter v3.1.3, line 53](https://github.com/pharo-contributions/XML-XMLWriter/blob/v3.1.3/src/BaselineOfXMLWriter/BaselineOfXMLWriter.class.st#L53) asks for it: `project: 'OrderPreservingDictionary Tools' with: [ spec loads: #('Tools'); className: 'BaselineOfOrderPreservingDictionary'; repository: 'github://pharo-contributions/OrderPreservingDictionary:v1.6.2' ]`
   - `v1.6.2` of OrderPreservingDictionary removed the group `Tools`, which `v1.6.1` has. A version that removes a group must have a new first number: until then, the resolver gives it to all who ask for `v1`.
 
@@ -153,21 +154,6 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 
 - Write `github://pillar-markup/Microdown:v2.13.1/src` instead of `github://pillar-markup/Microdown:Pharo15/src`.
   - [pharo-spec/NewTools-WelcomeBrowser v1.1.0, line 33](https://github.com/pharo-spec/NewTools-WelcomeBrowser/blob/v1.1.0/src/BaselineOfWelcomeBrowser/BaselineOfWelcomeBrowser.class.st#L33) asks for it: `spec baseline: 'Microdown' with: [`
-
-### dionisiydk/Mocketry v6.0.4
-
-[dionisiydk/Mocketry](https://github.com/dionisiydk/Mocketry) stops 1 project: pharo-ide/TelePharo.
-
-- Write `github://dionisiydk/StateSpecs:v5.0.4` instead of `github://dionisiydk/StateSpecs:v4.0.2`.
-  - [dionisiydk/Mocketry v6.0.4, line 13](https://github.com/dionisiydk/Mocketry/blob/v6.0.4/BaselineOfMocketry/BaselineOfMocketry.class.st#L13) asks for it: `baseline: 'StateSpecs' with: [spec repository: 'github://dionisiydk/StateSpecs:v4.0.2'];`
-  - `v7.0.4` of Mocketry does not have this fault any more.
-
-### dionisiydk/Mocketry v7.0.4
-
-[dionisiydk/Mocketry](https://github.com/dionisiydk/Mocketry) stops 1 project: pharo-ide/TelePharo.
-
-- *To decide:* Do not ask for `ToolsSupport`: no version of Ghost has it.
-  - [dionisiydk/Mocketry v7.0.4, line 27](https://github.com/dionisiydk/Mocketry/blob/v7.0.4/BaselineOfMocketry/BaselineOfMocketry.class.st#L27) asks for it: `spec loads: #( 'ObjectGhost' 'ToolsSupport' 'ObjectMutation' ) ];`
 
 ### estebanlm/MCP, which has no version
 
@@ -394,13 +380,6 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 - Write `github://pharo-ai/stopwords:v1.0.0/src` instead of `github://pharo-ai/stopwords/src`.
   - [pharo-ai/nlp master, line 16](https://github.com/pharo-ai/nlp/blob/master/src/BaselineOfAINLP/BaselineOfAINLP.class.st#L16) asks for it: `with: [ spec repository: 'github://pharo-ai/stopwords/src' ];`
 
-### pharo-ai/normalization, which has no version
-
-[pharo-ai/normalization](https://github.com/pharo-ai/normalization) stops 1 project: pharo-ai/ai.
-
-- Publish a first version, such as `v1.0.0`, from the branch `master`. A baseline can name only a version.
-  - [pharo-ai/ai v0.8.0, line 43](https://github.com/pharo-ai/ai/blob/v0.8.0/src/BaselineOfAIPharo/BaselineOfAIPharo.class.st#L43) asks for it: `baseline: 'AINormalization' with: [ spec repository: 'github://pharo-ai/normalization/src' ];`
-
 ### pharo-ai/stopwords, which has no version
 
 [pharo-ai/stopwords](https://github.com/pharo-ai/stopwords) stops 1 project: pharo-ai/ai.
@@ -445,6 +424,14 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 - Publish a new version from the branch `master`, which already has the repair.
   - [pharo-contributions/XML-XMLParserStAX 1.4.0, line 45](https://github.com/pharo-contributions/XML-XMLParserStAX/blob/1.4.0/src/BaselineOfXMLParserStAX/BaselineOfXMLParserStAX.class.st#L45) asks for it: `repository: 'github://pharo-contributions/XML-XMLParser:3.5.x/src' ].`
 
+### pharo-contributions/XML-XMLWriter 2.9.0
+
+[pharo-contributions/XML-XMLWriter](https://github.com/pharo-contributions/XML-XMLWriter) stops 1 project: pharo-ai/ai.
+
+- Write `github://pharo-contributions/OrderPreservingDictionary:v1.6.2/src` instead of `github://pharo-contributions/OrderPreservingDictionary:1.5.x/src`.
+  - [pharo-contributions/XML-XMLWriter 2.9.0, line 52](https://github.com/pharo-contributions/XML-XMLWriter/blob/2.9.0/src/BaselineOfXMLWriter/BaselineOfXMLWriter.class.st#L52) asks for it: `repository: 'github://pharo-contributions/OrderPreservingDictionary:1.5.x/src' ].`
+  - `v3.1.3` of XMLWriter does not have this fault any more.
+
 ### pharo-graphics/Miroplo v0.9.1
 
 [pharo-graphics/Miroplo](https://github.com/pharo-graphics/Miroplo) stops 1 project: pharo-graphics/Miroplo.
@@ -466,6 +453,9 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 [pharo-graphics/Spec-Toplo](https://github.com/pharo-graphics/Spec-Toplo) stops 1 project: pharo-graphics/Spec-Toplo.
 
 - *To decide:* Repair the baseline: it does not run.
+  - The resolver says: NotYetImplemented: #declareRoassalBlocPackageOn: is not yet implemented in BaselineOfSpecToplo in SpecToplo v0.11.0.
+  - [pharo-graphics/Spec-Toplo v0.11.0, line 13](https://github.com/pharo-graphics/Spec-Toplo/blob/v0.11.0/src/BaselineOfSpecToplo/BaselineOfSpecToplo.class.st#L13) does not run: `self declareRoassalBlocPackageOn: spec.`
+  - [pharo-graphics/Spec-Toplo v0.11.0, line 38](https://github.com/pharo-graphics/Spec-Toplo/blob/v0.11.0/src/BaselineOfSpecToplo/BaselineOfSpecToplo.class.st#L38) does not run: `BaselineOfSpecToplo >> declareRoassalBlocPackageOn: spec [`
 
 ### pharo-ide/ObjectStatistics v1.0.3
 
@@ -501,12 +491,15 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 [pharo-llm/chatpharo](https://github.com/pharo-llm/chatpharo) stops 1 project: pharo-llm/chatpharo.
 
 - *To decide:* Repair the baseline: it does not run.
+  - The resolver says: Undeclared variable named ChatPharoSettings in showFirstLaunchSetupIfNeeded, Undeclared variable named ChatPharoSetupPresenter in showFirstLaunchSetupIfNeeded in AIChatPharo v1.6.0.
+  - [pharo-llm/chatpharo v1.6.0, line 90](https://github.com/pharo-llm/chatpharo/blob/v1.6.0/src/BaselineOfAIChatPharo/BaselineOfAIChatPharo.class.st#L90) does not run: `ChatPharoSettings default isConfigured ifFalse: [`
 
 ### pharo-llm/pharo-rag v1.0.0
 
 [pharo-llm/pharo-rag](https://github.com/pharo-llm/pharo-rag) stops 1 project: pharo-llm/pharo-rag.
 
 - *To decide:* Look at the name of the baseline and at its folder: Pharo does not find it in this version.
+  - The resolver says: github://pharo-llm/pharo-rag v1.0.0 has no BaselineOfRAG in RAG v1.0.0.
 
 ### pharo-nosql/voyage v3.1
 
@@ -558,6 +551,7 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 [pharo-pulsar/pulsar](https://github.com/pharo-pulsar/pulsar) stops 1 project: pharo-pulsar/pulsar.
 
 - *To decide:* Ask for a repository that everybody can read.
+  - The resolver says: github://estebanlm/linden: Error: estebanlm/linden: there is no such public repository in Pulsar v0.1.6.
   - [pharo-pulsar/pulsar v0.1.6, line 58](https://github.com/pharo-pulsar/pulsar/blob/v0.1.6/src/BaselineOfPulsar/BaselineOfPulsar.class.st#L58) asks for it: `spec repository: 'github://estebanlm/linden' ]`
 - Write `github://estebanlm/MCP:v1.0.0/src` instead of `github://estebanlm/MCP:main/src`.
   - [pharo-pulsar/pulsar v0.1.6, line 67](https://github.com/pharo-pulsar/pulsar/blob/v0.1.6/src/BaselineOfPulsar/BaselineOfPulsar.class.st#L67) asks for it: `repository: 'github://estebanlm/MCP:main/src';`
@@ -573,12 +567,15 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 - Publish a first version, such as `v1.0.0`, from the branch `main`. A baseline can name only a version.
   - [estebanlm/Spec-VTE v0.2, line 25](https://github.com/estebanlm/Spec-VTE/blob/v0.2/src/BaselineOfVte/BaselineOfVte.class.st#L25) asks for it: `repository: 'github://pharo-spec/gtk-bindings';`
 - *To decide:* Repair the baseline: it does not run.
+  - The resolver says: Undeclared variable named GtkMainThreadRunner in installRunner in Gtk v1.0.0.
+  - [pharo-spec/gtk-bindings main, line 82](https://github.com/pharo-spec/gtk-bindings/blob/main/src/BaselineOfGtk/BaselineOfGtk.class.st#L82) does not run: `put: GtkMainThreadRunner uniqueInstance`
 
 ### pharo-spec/NewTools-DocumentBrowser v1.1.1
 
 [pharo-spec/NewTools-DocumentBrowser](https://github.com/pharo-spec/NewTools-DocumentBrowser) stops 1 project: pharo-spec/NewTools-DocumentBrowser.
 
 - *To decide:* The repository has versions, but this Pharo does not read them. The repair is in Pharo, or this project is not needed here.
+  - The resolver says: 'github://pharo-vcs/iceberg:Pharo15' has no versions; take it in dev mode (--dev) in NewToolsDocumentBrowser v1.1.1.
   - [pharo-spec/NewTools-DocumentBrowser v1.1.1, line 21](https://github.com/pharo-spec/NewTools-DocumentBrowser/blob/v1.1.1/src/BaselineOfNewToolsDocumentBrowser/BaselineOfNewToolsDocumentBrowser.class.st#L21) asks for it: `baseline: 'Iceberg'`
 - Write `github://pillar-markup/Microdown:v2.13.1/src` instead of `github://pillar-markup/Microdown:Pharo15/src`.
   - [pharo-spec/NewTools-DocumentBrowser v1.1.1, line 15](https://github.com/pharo-spec/NewTools-DocumentBrowser/blob/v1.1.1/src/BaselineOfNewToolsDocumentBrowser/BaselineOfNewToolsDocumentBrowser.class.st#L15) asks for it: `baseline: 'Microdown'`
@@ -600,6 +597,7 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 [pharo-vcs/github-api](https://github.com/pharo-vcs/github-api) stops 1 project: pharo-vcs/github-api.
 
 - *To decide:* Declare `ZTimestamp`, or remove this name.
+  - The resolver says: project group, or package named: 'ZTimestamp' not found when used in requires: or includes: field of package: 'GithubAPI' of BaselineOfGithubAPI. in GithubAPI v1.0.0.
   - [pharo-vcs/github-api v1.0.0, line 11](https://github.com/pharo-vcs/github-api/blob/v1.0.0/BaselineOfGithubAPI.package/BaselineOfGithubAPI.class/instance/baseline..st#L11) asks for it: `spec package: #GithubAPI with: [ spec requires: #('ZTimestamp') ] ]`
   - [pharo-vcs/github-api v1.0.0, line 7](https://github.com/pharo-vcs/github-api/blob/v1.0.0/BaselineOfGithubAPI.package/BaselineOfGithubAPI.class/instance/baseline..st#L7) asks for it: `configuration: 'ZTimestamp'`
   - [pharo-vcs/github-api v1.0.0, line 14](https://github.com/pharo-vcs/github-api/blob/v1.0.0/BaselineOfGithubAPI/BaselineOfGithubAPI.class.st#L14) asks for it: `baseline: 'ZTimestamp'`
@@ -609,6 +607,7 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 [pharo-vcs/iceberg](https://github.com/pharo-vcs/iceberg) stops 1 project: pharo-vcs/iceberg.
 
 - *To decide:* The repository has versions, but this Pharo does not read them. The repair is in Pharo, or this project is not needed here.
+  - The resolver says: 'github://pharo-vcs/iceberg:v2.5.2' has no versions; take it in dev mode (--dev).
 
 ### PolyMathOrg/DataFrame v2.0
 
@@ -621,7 +620,7 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 
 [PolyMathOrg/PolyMath](https://github.com/PolyMathOrg/PolyMath) stops 1 project: pharo-ai/ai.
 
-- Write `github://pharo-contributions/XML-XMLWriter:v3.1.3/src` instead of `github://pharo-contributions/XML-XMLWriter:2.9.x/src`.
+- Write `github://pharo-contributions/XML-XMLWriter:2.9.0/src` instead of `github://pharo-contributions/XML-XMLWriter:2.9.x/src`.
   - [PolyMathOrg/PolyMath v1.0.5, line 31](https://github.com/PolyMathOrg/PolyMath/blob/v1.0.5/src/BaselineOfPolyMath/BaselineOfPolyMath.class.st#L31) asks for it: `repository: 'github://pharo-contributions/XML-XMLWriter:2.9.x/src' ].`
 
 ### SeasideSt/Seaside-old v3.1.3
@@ -629,6 +628,7 @@ most projects. A repair *to decide* was not tried: a person must choose it.
 [SeasideSt/Seaside-old](https://github.com/SeasideSt/Seaside-old) stops 1 project: SeasideSt/Seaside-old.
 
 - *To decide:* Declare `Seaside-Pharo-Development`, or remove this name.
+  - The resolver says: project group, or package named: 'Seaside-Pharo-Development' not found when used in requires: or includes: field of package: 'Seaside-Tests-Pharo-Development' of BaselineOfSeaside3. in Seaside3 v3.1.3.
   - [SeasideSt/Seaside-old v3.1.3, line 10](https://github.com/SeasideSt/Seaside-old/blob/v3.1.3/repository/BaselineOfSeaside3.package/BaselineOfSeaside3.class/instance/baselinepharo..st#L10) asks for it: `spec includes: #('Seaside-Pharo-Development' ). ];`
   - [SeasideSt/Seaside-old v3.1.3, line 33](https://github.com/SeasideSt/Seaside-old/blob/v3.1.3/repository/BaselineOfSeaside3.package/BaselineOfSeaside3.class/instance/baselinepharo..st#L33) asks for it: `spec requires: #('Seaside-Tests-Development' 'Seaside-Pharo-Development' ). ];`
   - [SeasideSt/Seaside-old v3.1.3, line 49](https://github.com/SeasideSt/Seaside-old/blob/v3.1.3/repository/BaselineOfSeaside3.package/BaselineOfSeaside3.class/instance/baselinepharo..st#L49) asks for it: `package: 'Seaside-Pharo-Development' with: [`
@@ -675,6 +675,7 @@ do not count them.
 - [pharo-contributions/ImageWorker](https://github.com/pharo-contributions/ImageWorker): It has no baseline
 - [pharo-llm/pygments-pharo-lexer](https://github.com/pharo-llm/pygments-pharo-lexer): It has no baseline
 - [pharo-project/pharo-32to64-converter](https://github.com/pharo-project/pharo-32to64-converter): It has no baseline
+- [pharo-project/pharo-icon-packs](https://github.com/pharo-project/pharo-icon-packs): It has no baseline
 - [pharo-project/SDL2](https://github.com/pharo-project/SDL2): It has no baseline
 - [pillar-markup/Atom-bundle](https://github.com/pillar-markup/Atom-bundle): It has no baseline
 - [pillar-markup/Pillar.tmbundle](https://github.com/pillar-markup/Pillar.tmbundle): It has no baseline
@@ -807,6 +808,7 @@ The ones that the most projects of the list need come first.
 | [pharo-project/pharo](https://github.com/pharo-project/pharo) | v14.0.0 | 0 | ready: it resolves as it is |
 | [pharo-project/pharo-32to64-converter](https://github.com/pharo-project/pharo-32to64-converter) | v1.0.0 | 0 | the check could not be done |
 | [pharo-project/pharo-beacon](https://github.com/pharo-project/pharo-beacon) | v1.4 | 0 | ready: it resolves as it is |
+| [pharo-project/pharo-icon-packs](https://github.com/pharo-project/pharo-icon-packs) | v1.0.3-svgPack | 0 | the check could not be done |
 | [pharo-project/pharo-launcher](https://github.com/pharo-project/pharo-launcher) | 3.4.5 | 0 | it resolves once the repairs are made |
 | [pharo-project/pharo-vm](https://github.com/pharo-project/pharo-vm) | v12.0.0 | 0 | it resolves once the repairs are made |
 | [pharo-project/PharoBootstrap](https://github.com/pharo-project/PharoBootstrap) | v2.0.1 | 0 | it resolves once the repairs are made |
@@ -971,7 +973,6 @@ No baseline can ask for these projects before they publish a first version.
 - [pharo-project/pharo-docker](https://github.com/pharo-project/pharo-docker)
 - [pharo-project/pharo-flyers](https://github.com/pharo-project/pharo-flyers)
 - [pharo-project/pharo-gsoc](https://github.com/pharo-project/pharo-gsoc)
-- [pharo-project/pharo-icon-packs](https://github.com/pharo-project/pharo-icon-packs)
 - [pharo-project/pharo-llvmDisassembler](https://github.com/pharo-project/pharo-llvmDisassembler)
 - [pharo-project/pharo-minimal-scripts](https://github.com/pharo-project/pharo-minimal-scripts)
 - [pharo-project/pharo-openbuildservice](https://github.com/pharo-project/pharo-openbuildservice)

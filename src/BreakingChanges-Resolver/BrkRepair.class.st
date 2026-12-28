@@ -41,6 +41,13 @@ BrkRepair >> asJSON [
 		  yourself
 ]
 
+{ #category : 'initialization' }
+BrkRepair >> beNeeded [
+	"Only a repair that writes a version can write another one."
+
+	^ self
+]
+
 { #category : 'private' }
 BrkRepair >> branch: aName [
 	"What the resolver reads at the end of a branch."
@@ -56,16 +63,51 @@ BrkRepair >> canBeTried [
 ]
 
 { #category : 'testing' }
+BrkRepair >> changes: aRepository at: aVersion [
+	"Whether the baseline of this version is the one that I change."
+
+	^ aRepository = repository and: [ aVersion printString = version ]
+]
+
+{ #category : 'testing' }
+BrkRepair >> changesAnyOf: aCollection [
+	"Whether the resolver read what I change. The pairs are a repository and the name of a version."
+
+	^ aCollection includes: {
+		  repository.
+		  version }
+]
+
+{ #category : 'testing' }
 BrkRepair >> changesSameAs: aRepair [
 	"Whether both cannot be made. A fault has at most one repair of each kind."
 
 	^ self class = aRepair class and: [ repository = aRepair repository and: [ version = aRepair version ] ]
 ]
 
+{ #category : 'private' }
+BrkRepair >> definition: aDefinition withSource: aString [
+
+	^ MCMethodDefinition
+		  className: aDefinition className
+		  classIsMeta: aDefinition classIsMeta
+		  selector: aDefinition selector
+		  category: aDefinition category
+		  timeStamp: ''
+		  source: aString
+]
+
 { #category : 'comparing' }
 BrkRepair >> hash [
 
 	^ repository hash bitXor: self text hash
+]
+
+{ #category : 'testing' }
+BrkRepair >> isNeeded [
+	"Whether no other version can be written in my place."
+
+	^ false
 ]
 
 { #category : 'private' }

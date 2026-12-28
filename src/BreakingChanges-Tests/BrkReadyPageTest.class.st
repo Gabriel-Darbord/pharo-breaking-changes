@@ -54,11 +54,11 @@ BrkReadyPageTest >> testCatalog [
 			 pharo: 'Pharo-15';
 			 date: (Date year: 2026 month: 12 day: 28);
 			 yourself)
-		says:
-			#( '--catalog projects.txt`, of 2026-12-28' 'with `Pharo-15`' '| it resolves once the repairs are made | 1 |' '### o/x v3.0.0'
+		says: #( '--catalog projects.txt`, of 2026-12-28'
+			   'with `Pharo-15`. It checks the newest version of each project, unless the list names another one.'
+			   '| it resolves once the repairs are made | 1 |' '### o/x v3.0.0'
 			   '[o/x](https://github.com/o/x) stops 2 projects: o/a, o/b. This is enough for o/a.'
-			   '- Write `github://o/b:v1.0.0` instead of `github://o/b`.' '- *To decide:* Think.'
-			   '- [o/slow](https://github.com/o/slow): The resolver did not end in 7 seconds'
+			   '- Write `github://o/b:v1.0.0` instead of `github://o/b`.' '- *To decide:* Think.' '  - The resolver says: github://o/b names no version in o/x.' '- [o/slow](https://github.com/o/slow): The resolver did not end in 7 seconds'
 			   'https://gitlab.com/o/c: it is not on GitHub.'
 			   '| [o/a](https://github.com/o/a) | v1.0.0 | 0 | it resolves once the repairs are made |'
 			   '- [o/new](https://github.com/o/new)' )

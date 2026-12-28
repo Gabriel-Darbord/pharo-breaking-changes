@@ -47,9 +47,12 @@ BrkCatalogTest >> testReadsJSON [
 	{ "repository_url": "https://github.com/o/a" },
 	{ "repository_url": "https://github.com/o/b.git" },
 	{ "repository_url": "https://gitlab.com/o/c" },
+	{ "repository_url": "https://github.com/../.." },
 	{ "name": "d" } ] }'.
 	self assert: (self namesIn: catalog) equals: #( 'o/a' 'o/b' ).
-	self assert: catalog leftOut asArray equals: #( 'https://gitlab.com/o/c' 'a project without an address' )
+	self
+		assert: catalog leftOut asArray
+		equals: #( 'https://gitlab.com/o/c' 'https://github.com/../..' 'a project without an address' )
 ]
 
 { #category : 'tests' }
@@ -60,9 +63,11 @@ BrkCatalogTest >> testReadsLines [
 
 o/a v1.0.0
 o/b  # the newest one
-O/A
+O/A v1.0.0
+o/a v2.0.0
+O/B
 '.
-	self assert: (catalog projects collect: [ :each | each label ]) equals: #( 'o/a v1.0.0' 'o/b' ).
+	self assert: (catalog projects collect: [ :each | each label ]) equals: #( 'o/a v1.0.0' 'o/b' 'o/a v2.0.0' ).
 	self should: [ BrkCatalog readFrom: 'o/a v1.0.0 v2.0.0' ] raise: BrkError.
 	self should: [ BrkCatalog readFrom: 'Moose' ] raise: BrkError
 ]
@@ -78,6 +83,28 @@ BrkCatalogTest >> testRepairWithoutARepositoryIsForTheProject [
 		             repair: 'Think.'
 		             tried: false) }) }.
 	self assert: (catalog releases collect: [ :each | each label ]) equals: #( 'o/a v1.0.0' )
+]
+
+{ #category : 'tests' }
+BrkCatalogTest >> testSeveralVersionsOfOneProject [
+	"Each one is checked, and the names say which one they are about."
+
+	| paper catalog old new |
+	paper := BrkPaperAnswer new.
+	new := (paper projectNamed: 'o/a' with: { (paper faultIn: 'o/x' at: 'v1.0.0') })
+		       version: 'v2.0.0';
+		       yourself.
+	old := paper projectNamed: 'o/a' with: { (paper faultIn: 'o/x' at: 'v1.0.0') }.
+	catalog := self catalogOf: {
+		           new.
+		           old.
+		           (paper projectNamed: 'o/b' with: #(  )) }.
+	catalog sortByNeed.
+	self assert: (catalog projects collect: [ :each | catalog nameOf: each ]) equals: #( 'o/a v1.0.0' 'o/a v2.0.0' 'o/b' ).
+	self assert: catalog releases first projects equals: {
+		old.
+		new }.
+	self deny: old fileName equals: new fileName
 ]
 
 { #category : 'tests' }

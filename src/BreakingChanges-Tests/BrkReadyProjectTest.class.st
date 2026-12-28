@@ -50,6 +50,7 @@ BrkReadyProjectTest >> testNewestVersion [
 		(#( 'v1.9.0' 'v1.10.0' 'v1.2.0' ) -> 'v1.10.0').
 		(#( 'v1.0.0' 'v2.0.0-beta' '3.0' ) -> 'v1.0.0').
 		(#( '1.0' 'v1.02' 'latest' ) -> 'v1.02').
+		(#( 'v2.0.0-beta.9' 'v2.0.0-beta.10' 'old-1' ) -> 'v2.0.0-beta.10').
 		(#( '10062019' 'v3' 'old' ) -> nil).
 		(#(  ) -> nil) } do: [ :each | self assert: (project newestVersionAmong: each key) equals: each value ]
 ]
@@ -67,8 +68,11 @@ BrkReadyProjectTest >> testProjectWithoutBaselineHasAProblem [
 
 { #category : 'tests' }
 BrkReadyProjectTest >> testRefusesWhatIsNoRepository [
+	"The name is also a folder, and `..` is another one."
 
-	#( 'Moose' 'https://github.com/o/a' 'o/a;b' 'o/' ) do: [ :each | self should: [ BrkReadyProject named: each ] raise: BrkError ]
+	#( 'Moose' 'https://github.com/o/a' 'o/a;b' 'o/' '../..' 'o/..' './a' ) do: [ :each |
+		self should: [ BrkReadyProject named: each ] raise: BrkError ].
+	self assert: (BrkReadyProject named: 'o/a..b.github.io') name equals: 'o/a..b.github.io'
 ]
 
 { #category : 'tests' }
