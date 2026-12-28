@@ -110,6 +110,67 @@ BrkGitProject >> lastTag [
 		  ifFalse: [ self tagBefore: 'HEAD' ]
 ]
 
+{ #category : 'private' }
+BrkGitProject >> linesOf: aString with: texts in: aPath from: anInteger [
+	"For Git, a file with the line ends of old Macs has one line."
+
+	| lines |
+	lines := aString splitOn: Character cr.
+	^ ((1 to: lines size) select: [ :index | texts allSatisfy: [ :each | (lines at: index) includesSubstring: each ] ]) collect: [
+		  :index |
+		  {
+			  aPath.
+			  (anInteger + index - 1).
+			  (lines at: index) } ]
+]
+
+{ #category : 'reading' }
+BrkGitProject >> linesWith: texts at: aName in: patterns [
+	"The lines of a version that have all the texts, as arrays with the path, the number and the line. A pattern is one of Git, for the paths."
+
+	| arguments run |
+	arguments := OrderedCollection withAll: #( '-c' 'core.quotepath=off' 'grep' '-I' '-n' '-F' ).
+	texts
+		do: [ :each |
+			arguments
+				add: '-e';
+				add: each ]
+		separatedBy: [ arguments add: '--and' ].
+	arguments
+		add: aName;
+		add: '--';
+		addAll: patterns.
+	run := self git: arguments asArray.
+	run succeeded ifFalse: [ ^ #(  ) ].
+	^ ((run log splitOn: Character lf) reject: [ :each | each isEmpty ]) flatCollect: [ :each |
+		  | rest path number |
+		  rest := (each allButFirst: aName size + 1) readStream.
+		  path := rest upTo: $:.
+		  number := (rest upTo: $:) asInteger.
+		  self
+			  linesOf: rest upToEnd
+			  with: texts
+			  in: path
+			  from: number ]
+]
+
+{ #category : 'reading' }
+BrkGitProject >> pathsAt: aName [
+	"The files of a version, without writing them."
+
+	| run |
+	run := self git: {
+		       '-c'.
+		       'core.quotepath=off'.
+		       'ls-tree'.
+		       '-r'.
+		       '--name-only'.
+		       aName }.
+	^ run succeeded
+		  ifTrue: [ run log lines ]
+		  ifFalse: [ #(  ) ]
+]
+
 { #category : 'initialization' }
 BrkGitProject >> setFolder: aFileReference [
 
@@ -136,6 +197,16 @@ BrkGitProject >> tagBefore: aName [
 	"The nearest tag among the ancestors of a commit, or nil."
 
 	^ self tagAt: aName , '^'
+]
+
+{ #category : 'versions' }
+BrkGitProject >> tags [
+
+	| run |
+	run := self git: #( 'tag' '--list' ).
+	^ run succeeded
+		  ifTrue: [ run log lines reject: [ :each | each isEmpty ] ]
+		  ifFalse: [ #(  ) ]
 ]
 
 { #category : 'accessing' }

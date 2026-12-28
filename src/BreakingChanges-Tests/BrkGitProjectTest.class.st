@@ -3,59 +3,20 @@ I test how a version is taken out of a Git repository. Each test makes a small r
 "
 Class {
 	#name : 'BrkGitProjectTest',
-	#superclass : 'TestCase',
-	#instVars : [
-		'folder'
-	],
+	#superclass : 'BrkGitTestCase',
 	#category : 'BreakingChanges-Tests',
 	#package : 'BreakingChanges-Tests'
 }
 
-{ #category : 'private' }
-BrkGitProjectTest >> commit: aString to: aFileName tag: aTag [
-
-	self write: aString to: aFileName.
-	self git: #( 'add' '--all' ).
-	self git: {
-			'commit'.
-			'--quiet'.
-			'-m'.
-			aTag }.
-	self git: {
-			'tag'.
-			aTag }
-]
-
-{ #category : 'private' }
-BrkGitProjectTest >> git: arguments [
-
-	| run |
-	run := (BrkCommand
-		        arguments:
-			        #( 'git' '-c' 'user.name=test' '-c' 'user.email=test@example.org' '-c' 'commit.gpgsign=false' '-c' 'tag.gpgsign=false' )
-			        , arguments
-		        in: folder) run.
-	self assert: run succeeded description: [ run log ]
-]
-
 { #category : 'running' }
 BrkGitProjectTest >> setUp [
-	"A repository with two tagged versions. The second one marks its tests as not part of an archive."
+	"Two tagged versions. The second one marks its tests as not part of an archive."
 
 	super setUp.
-	folder := (FileLocator temp asFileReference / ('breaking-changes-test-' , UUID new asString36)) ensureCreateDirectory.
-	self git: #( 'init' '--quiet' ).
 	self commit: 'one' to: 'code.txt' tag: 'v1.0.0'.
 	self write: 'tests.txt export-ignore' to: '.gitattributes'.
 	self write: 'test' to: 'tests.txt'.
 	self commit: 'two' to: 'code.txt' tag: 'v2.0.0'
-]
-
-{ #category : 'running' }
-BrkGitProjectTest >> tearDown [
-
-	folder ensureDeleteAll.
-	super tearDown
 ]
 
 { #category : 'tests' }
@@ -117,12 +78,4 @@ BrkGitProjectTest >> testUnknownVersionIsTold [
 	project := BrkGitProject in: folder.
 	self assert: (project commitNamed: 'v3.0.0') isNil.
 	self should: [ project export: 'v3.0.0' to: folder / 'exported' ] raise: BrkError
-]
-
-{ #category : 'private' }
-BrkGitProjectTest >> write: aString to: aFileName [
-
-	(folder / aFileName)
-		ensureDelete;
-		writeStreamDo: [ :stream | stream nextPutAll: aString ]
 ]

@@ -1,9 +1,5 @@
 "
-I am the command `compare` of the script `bin/breaking-changes`. The script starts an image so:
-
-	pharo --headless tool.image --no-default-preferences perform BrkCommandLine run: /tmp/arguments
-
-The file holds one argument on each line. Every version of Pharo knows this `perform`, and nothing has to be registered in the image.
+I am the command `compare` of the script `bin/breaking-changes`.
 
 My exit status is
 - 0 when the version number promises no more than what is true, or when no number was given and nothing public is certainly broken;
@@ -14,39 +10,10 @@ My exit status is
 "
 Class {
 	#name : 'BrkCommandLine',
-	#superclass : 'Object',
-	#instVars : [
-		'options',
-		'arguments',
-		'output'
-	],
+	#superclass : 'BrkScriptCommand',
 	#category : 'BreakingChanges-CommandLine',
 	#package : 'BreakingChanges-CommandLine'
 }
-
-{ #category : 'running' }
-BrkCommandLine class >> run: aFileName [
-	"Run the command that the file holds, and leave the image."
-
-	| status |
-	status := [ (self with: (aFileName asFileReference contents lines reject: [ :each | each isEmpty ])) run ]
-		          on: Error
-		          do: [ :error | self new fail: error ].
-	(Exit status: status) signal
-]
-
-{ #category : 'instance creation' }
-BrkCommandLine class >> with: someArguments [
-
-	^ self new readArguments: someArguments
-]
-
-{ #category : 'accessing' }
-BrkCommandLine >> baseFolder [
-	"Where the caller stands. Names of folders begin there."
-
-	^ (self option: 'from' ifNone: [ FileSystem workingDirectory fullName ]) asFileReference
-]
 
 { #category : 'private' }
 BrkCommandLine >> checkIn: aWorkspace [
@@ -54,15 +21,6 @@ BrkCommandLine >> checkIn: aWorkspace [
 	^ (BrkCheck in: aWorkspace)
 		  progress: [ :text | self say: '  ' , text ];
 		  yourself
-]
-
-{ #category : 'running' }
-BrkCommandLine >> fail: anError [
-	"An error of the caller needs no stack. Any other error is one of the tool."
-
-	self say: 'breaking-changes: ' , anError messageText asString.
-	(anError isKindOf: BrkError) ifFalse: [ self say: anError signalerContext shortStack ].
-	^ 2
 ]
 
 { #category : 'running' }
@@ -78,15 +36,6 @@ BrkCommandLine >> folderOf: aVersion named: aName [
 	^ folder
 ]
 
-{ #category : 'initialization' }
-BrkCommandLine >> initialize [
-
-	super initialize.
-	options := Dictionary new.
-	arguments := #(  ).
-	output := Stdio stdout
-]
-
 { #category : 'answer' }
 BrkCommandLine >> isGoingBack [
 	"Whether the version to publish does not come after the old one. Then its number promises nothing."
@@ -96,13 +45,6 @@ BrkCommandLine >> isGoingBack [
 	next := self numberIn: self nextName.
 	old := self numberIn: self oldVersion.
 	^ old isNotNil and: [ next isNotNil and: [ (next isAfter: old) not ] ]
-]
-
-{ #category : 'accessing' }
-BrkCommandLine >> local [
-	"The folder where the script installs the images."
-
-	^ (self option: 'local' ifNone: [ BrkError signal: 'The option --local is missing' ]) asFileReference
 ]
 
 { #category : 'accessing' }
@@ -135,36 +77,10 @@ BrkCommandLine >> oldVersion [
 ]
 
 { #category : 'accessing' }
-BrkCommandLine >> option: aName ifNone: aBlock [
-
-	^ options at: aName ifAbsent: aBlock
-]
-
-{ #category : 'accessing' }
 BrkCommandLine >> optionNames [
 	"The script gives the last ones by itself."
 
 	^ #( 'project' 'next' 'allow' 'pharo' 'output' 'baseline' 'groups' 'test-seconds' 'load-seconds' 'from' 'local' 'work' )
-]
-
-{ #category : 'initialization' }
-BrkCommandLine >> output: aStream [
-
-	output := aStream
-]
-
-{ #category : 'accessing' }
-BrkCommandLine >> pharoVersions [
-	"All that are installed, or those that the caller chose."
-
-	| installed chosen |
-	installed := ((self local / 'pharo') directories collect: [ :each | each basename ]) sorted.
-	chosen := options at: 'pharo' ifPresent: [ :text | ',' split: text ] ifAbsent: [ installed ].
-	chosen do: [ :each |
-			(installed includes: each) ifFalse: [
-				BrkError signal: ('Pharo {1} is not installed. Run: breaking-changes install {1}' format: { each }) ] ].
-	chosen ifEmpty: [ BrkError signal: 'No Pharo is installed. Run: breaking-changes install' ].
-	^ chosen
 ]
 
 { #category : 'accessing' }
@@ -182,27 +98,6 @@ BrkCommandLine >> promisedLevel [
 	next := self numberIn: self nextName.
 	old := self numberIn: self oldVersion.
 	^ (old isNil or: [ next isNil ]) ifFalse: [ old levelTo: next ]
-]
-
-{ #category : 'private' }
-BrkCommandLine >> readArgument: aString from: aStream [
-
-	| name |
-	(aString beginsWith: '--') ifFalse: [ ^ arguments add: aString ].
-	name := aString allButFirst: 2.
-	(self optionNames includes: name) ifFalse: [ BrkError signal: 'There is no option --' , name ].
-	aStream atEnd ifTrue: [ BrkError signal: ('The option --{1} needs a value' format: { name }) ].
-	options at: name put: aStream next
-]
-
-{ #category : 'initialization' }
-BrkCommandLine >> readArguments: someArguments [
-
-	| stream |
-	arguments := OrderedCollection new.
-	stream := someArguments readStream.
-	[ stream atEnd ] whileFalse: [ self readArgument: stream next from: stream ].
-	arguments size > 2 ifTrue: [ BrkError signal: 'Two versions are enough: ' , (' ' join: arguments) ]
 ]
 
 { #category : 'private' }
@@ -238,15 +133,6 @@ BrkCommandLine >> run [
 	^ statuses max
 ]
 
-{ #category : 'private' }
-BrkCommandLine >> say: aString [
-	"The standard output takes bytes."
-
-	output
-		nextPutAll: (aString withUnixLineEndings , String lf) utf8Encoded;
-		flush
-]
-
 { #category : 'answer' }
 BrkCommandLine >> statusOf: aCheck [
 
@@ -262,10 +148,10 @@ BrkCommandLine >> statusOf: aCheck [
 	^ 1
 ]
 
-{ #category : 'accessing' }
-BrkCommandLine >> work [
+{ #category : 'private' }
+BrkCommandLine >> tooMany [
 
-	^ (self option: 'work' ifNone: [ (FileLocator temp / 'breaking-changes') fullName ]) asFileReference
+	^ 'Two versions are enough'
 ]
 
 { #category : 'private' }

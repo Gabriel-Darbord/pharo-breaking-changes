@@ -25,3 +25,20 @@ jobs:
     with:
       pharo: '15'
       smalltalk: Pharo64-15
+
+  # The new version selection is only in Pharo 15. This reads public projects.
+  ready:
+    name: Ready for the new version selection
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the tool
+        run: bin/breaking-changes install 15
+      - name: Show what the installation said
+        if: failure()
+        run: cat local/install.log
+      - name: Check three projects
+        run: scripts/ready.sh "$RUNNER_TEMP/ready"

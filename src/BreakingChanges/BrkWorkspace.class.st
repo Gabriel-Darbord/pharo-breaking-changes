@@ -29,6 +29,22 @@ BrkWorkspace class >> folder: aFileReference stockImage: anImage [
 	^ self new setFolder: aFileReference stockImage: anImage
 ]
 
+{ #category : 'loading' }
+BrkWorkspace class >> writePackage: aName in: aFolder [
+	"A package of this image as files, for an image that does not have the tool."
+
+	| package version |
+	aFolder exists ifTrue: [ ^ aFolder ].
+	package := MCPackage named: aName.
+	version := MCVersion new
+		           setPackage: package
+		           info: MCVersionInfo new
+		           snapshot: package snapshot
+		           dependencies: #(  ).
+	TonelWriter fileOut: version on: aFolder ensureCreateDirectory.
+	^ aFolder
+]
+
 { #category : 'accessing' }
 BrkWorkspace >> baselineName [
 	"Without `BaselineOf`, or nil to let me choose."
@@ -188,16 +204,5 @@ BrkWorkspace >> useSettings: someSettings [
 BrkWorkspace >> workerFolder [
 	"My worker as files, taken from this image."
 
-	| worker |
-	worker := folder / 'worker'.
-	worker exists ifFalse: [
-			| package version |
-			package := MCPackage named: 'BreakingChanges-Worker'.
-			version := MCVersion new
-				           setPackage: package
-				           info: MCVersionInfo new
-				           snapshot: package snapshot
-				           dependencies: #(  ).
-			TonelWriter fileOut: version on: worker ensureCreateDirectory ].
-	^ worker
+	^ self class writePackage: 'BreakingChanges-Worker' in: folder / 'worker'
 ]

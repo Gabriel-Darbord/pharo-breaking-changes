@@ -27,20 +27,21 @@ BaselineOfBreakingChanges >> baseline: spec [
 
 	<baseline>
 	spec for: #common do: [
-			spec
-				package: 'BreakingChanges-Worker';
-				package: 'BreakingChanges' with: [ spec requires: 'BreakingChanges-Worker' ];
-				package: 'BreakingChanges-CommandLine' with: [ spec requires: 'BreakingChanges' ];
-				package: 'BreakingChanges-UI' with: [ spec requires: 'BreakingChanges' ];
-				package: 'BreakingChanges-Judge';
-				package: 'BreakingChanges-Evaluation' with: [ spec requires: #( 'BreakingChanges' 'BreakingChanges-Judge' ) ];
-				package: 'BreakingChanges-Tests'
-				with: [ spec requires: #( 'BreakingChanges-CommandLine' 'BreakingChanges-UI' 'BreakingChanges-Evaluation' ) ].
-			spec
-				group: 'Core' with: #( 'BreakingChanges' );
-				group: 'CommandLine' with: #( 'Core' 'BreakingChanges-CommandLine' );
-				group: 'UI' with: #( 'Core' 'BreakingChanges-UI' );
-				group: 'default' with: #( 'CommandLine' 'UI' );
-				group: 'Evaluation' with: #( 'Core' 'BreakingChanges-Evaluation' );
-				group: 'Tests' with: #( 'default' 'Evaluation' 'BreakingChanges-Tests' ) ]
+		spec
+			package: 'BreakingChanges-Worker';
+			package: 'BreakingChanges-Resolver';
+			package: 'BreakingChanges' with: [ spec requires: #( 'BreakingChanges-Worker' 'BreakingChanges-Resolver' ) ];
+			package: 'BreakingChanges-CommandLine' with: [ spec requires: 'BreakingChanges' ];
+			package: 'BreakingChanges-UI' with: [ spec requires: 'BreakingChanges' ];
+			package: 'BreakingChanges-Judge';
+			package: 'BreakingChanges-Evaluation' with: [ spec requires: #( 'BreakingChanges' 'BreakingChanges-Judge' ) ];
+			package: 'BreakingChanges-Tests'
+			with: [ spec requires: #( 'BreakingChanges-CommandLine' 'BreakingChanges-UI' 'BreakingChanges-Evaluation' ) ].
+		spec
+			group: 'Core' with: #( 'BreakingChanges' );
+			group: 'CommandLine' with: #( 'Core' 'BreakingChanges-CommandLine' );
+			group: 'UI' with: #( 'Core' 'BreakingChanges-UI' );
+			group: 'default' with: #( 'CommandLine' 'UI' );
+			group: 'Evaluation' with: #( 'Core' 'BreakingChanges-Evaluation' );
+			group: 'Tests' with: #( 'default' 'Evaluation' 'BreakingChanges-Tests' ) ]
 ]

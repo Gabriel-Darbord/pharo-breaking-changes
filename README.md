@@ -70,6 +70,22 @@ slots, exceptions, values given to blocks, the names and groups of the baseline,
 the other projects that come with this one, and the versions of Pharo that still
 load it. [What is compared](docs/comparison.md) describes each one.
 
+## Can Metacello choose the versions of your project?
+
+The next version of Metacello takes the newest release of each project that yours
+needs, and asks every baseline to name a version. This command says whether a project
+is ready for it. When it is not, it shows the line that is the cause, and the repair:
+
+```sh
+bin/breaking-changes install 15
+bin/breaking-changes ready moosetechnology/Moose v13.0.0
+```
+
+It can also check a list of projects. [The answer for the projects of
+pharo-catalog](docs/ready-projects.md) gives the repairs that help the most projects
+first. [Is a project ready for the new version selection?](docs/version-selection.md)
+says how it works, and what it cannot see.
+
 ## Use it in GitHub Actions
 
 This workflow fails when a pull request breaks something that is public. It
@@ -140,6 +156,8 @@ DepMiner, and [VisibilityDeductor](https://github.com/olekscode/VisibilityDeduct
 - [What is compared, and how a break is proven](docs/comparison.md)
 - [What is public](docs/public.md)
 - [The answer: report, JSON and drafts](docs/answer.md)
+- [Is a project ready for the new version selection?](docs/version-selection.md)
+- [Which projects are ready for it?](docs/ready-projects.md)
 - [In GitHub Actions](docs/github-actions.md)
 - [From Pharo](docs/library.md)
 - [How good is it?](docs/evaluation.md)
