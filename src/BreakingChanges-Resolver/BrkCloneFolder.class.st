@@ -145,9 +145,10 @@ BrkCloneFolder >> refresh: aName [
 
 { #category : 'private' }
 BrkCloneFolder >> script [
-	"Only the image that makes the folder of the mark works. A clone gets its name when it is complete, so that nobody reads half of it. GitHub asks for a name when there is no such repository. The user could have a password for it, but the answer must be the one that everybody gets. An empty repository has no default branch to find, and this is no problem."
+	"Only the image that makes the folder of the mark works. A clone gets its name when it is complete, so that nobody reads half of it. GitHub asks for a name when there is no such repository. The user could have a password for it, but the answer must be the one that everybody gets. An empty repository has no default branch to find, and this is no problem. The Pharo of Linux gives its own libraries to the programs that it starts, and they can be too old for Git."
 
 	^ 'export GIT_TERMINAL_PROMPT=0
+unset LD_LIBRARY_PATH
 quiet() { git -c credential.helper= "$@" >> "$mark/log" 2>&1; }
 refresh() {
 	if [ -d "$clone/.git" ]; then
@@ -169,6 +170,8 @@ if mkdir "$mark" 2> /dev/null; then
 		fi
 		sleep $pause
 	done
+	reason=$(grep -m 1 "^fatal: " "$mark/log")
+	if [ "$problem" = "Git cannot read it" ] && [ -n "$reason" ]; then problem="$problem: ${reason#fatal: }"; fi
 	echo "$problem" > "$mark/part"
 	mv "$mark/part" "$mark/ending"
 else

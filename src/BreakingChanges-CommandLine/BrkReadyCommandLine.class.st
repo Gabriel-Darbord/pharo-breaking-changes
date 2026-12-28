@@ -39,7 +39,7 @@ BrkReadyCommandLine >> check [
 
 { #category : 'private' }
 BrkReadyCommandLine >> contentsOf: aPlace [
-	"A file, or an address."
+	"A file, or an address. The Pharo of Linux gives its own libraries to the programs that it starts, and they can be too old for `curl`."
 
 	| file run |
 	(aPlace matchesRegex: 'https?\://.*') ifFalse: [
@@ -49,6 +49,9 @@ BrkReadyCommandLine >> contentsOf: aPlace [
 	file := self work ensureCreateDirectory / 'catalog.txt'.
 	run := (BrkCommand
 		        arguments: {
+			        'env'.
+			        '-u'.
+			        'LD_LIBRARY_PATH'.
 			        'curl'.
 			        '-fsSL'.
 			        '-o'.

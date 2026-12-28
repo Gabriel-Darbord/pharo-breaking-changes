@@ -123,6 +123,15 @@ BrkCloneFolderTest >> testTellsTheProblemThatAnotherImageMet [
 ]
 
 { #category : 'tests' }
+BrkCloneFolderTest >> testTellsWhatGitSays [
+
+	self git: #( '-C' 'clones/o/a' 'remote' 'set-url' 'origin' 'no-such-folder' ).
+	self
+		assert: (self clones problemOf: 'o/a')
+		equals: 'Git cannot read it: ''no-such-folder'' does not appear to be a git repository'
+]
+
+{ #category : 'tests' }
 BrkCloneFolderTest >> testWorksOnceInARun [
 	"The second folder is the one of another image."
 
