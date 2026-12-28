@@ -64,6 +64,29 @@ BrkCloneFolderTest >> testBringsNewVersions [
 ]
 
 { #category : 'tests' }
+BrkCloneFolderTest >> testCopyCanReceiveNewCommits [
+	"Iceberg fetches when it opens a copy, and somebody can have published a commit since the clone was brought up to date. I fetch with its library, because the command `git` makes the folders that it misses."
+
+	| clones copy repository |
+	clones := self clones
+		          copies: folder / 'copies';
+		          yourself.
+	clones problemOf: 'o/a'.
+	clones copy: 'o/a' at: 'v1.0.0'.
+	self commit: 'three' to: 'code.txt' tag: 'v3.0.0'.
+	copy := folder / 'copies' / 'o' / 'a'.
+	repository := LGitRepository on: copy.
+	repository open.
+	(LGitRemote of: repository named: 'origin')
+		lookup;
+		fetch.
+	self
+		assert: ((BrkGitProject in: copy) commitNamed: 'refs/remotes/origin/main')
+		equals: ((BrkGitProject in: folder) commitNamed: 'v3.0.0').
+	self assert: self tags equals: #( 'v1.0.0' 'v2.0.0' )
+]
+
+{ #category : 'tests' }
 BrkCloneFolderTest >> testCopyIsAtTheVersion [
 	"The clone stays as it is."
 

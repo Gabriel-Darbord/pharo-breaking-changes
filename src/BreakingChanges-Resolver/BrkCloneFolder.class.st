@@ -55,8 +55,9 @@ BrkCloneFolder >> copy: aName at: aRefName [
 
 { #category : 'private' }
 BrkCloneFolder >> copyScript [
+	"Iceberg fetches when it opens the copy. Its library then writes new objects in `pack`, and does not make this folder."
 
-	^ 'mkdir -p "$copy/.git/objects/info" || exit 1
+	^ 'mkdir -p "$copy/.git/objects/info" "$copy/.git/objects/pack" || exit 1
 cd "$from" || exit 1
 for each in HEAD config packed-refs refs; do
 	if [ -e "$each" ]; then cp -R "$each" "$copy/.git/"; fi
