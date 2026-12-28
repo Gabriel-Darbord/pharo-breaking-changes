@@ -177,12 +177,14 @@ BrkReadyCheck >> resolve: projects [
 { #category : 'running' }
 BrkReadyCheck >> resolve: aProject with: anImage [
 
-	| name job output run |
+	| name job output copies run |
 	name := aProject name copyReplaceAll: '/' with: '__'.
 	output := folder / (name , '-answer.json').
+	copies := folder / (name , '-copies').
 	job := aProject job
 		       at: 'clones' put: clones fullName;
 		       at: 'marks' put: self marks fullName;
+		       at: 'copies' put: copies fullName;
 		       at: 'output' put: output fullName;
 		       yourself.
 	folder / (name , '-job.json') writeStreamDo: [ :stream | STONJSON put: job onStream: stream ].
@@ -190,6 +192,7 @@ BrkReadyCheck >> resolve: aProject with: anImage [
 		       run: ('BrkResolverWorker run: {1}' format: { (folder / (name , '-job.json')) fullName printString })
 		       named: name
 		       for: seconds.
+	copies ensureDeleteAll.
 	output exists
 		ifTrue: [ aProject answer: (output readStreamDo: [ :stream | STONJSON fromStream: stream ]) clones: clones ]
 		ifFalse: [ aProject problem: (self problemOf: run) ]

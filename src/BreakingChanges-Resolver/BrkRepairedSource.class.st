@@ -104,11 +104,15 @@ BrkRepairedSource >> nameIn: aDescription [
 
 { #category : 'private' }
 BrkRepairedSource >> open: aDescription of: aName [
-	"Iceberg opens a repository at the branch `master` when the address names no version, and fails when there is no such branch. An address that names no version is a fault that the resolver must tell, so I open the repository at its default branch before. The address keeps its folder, because Iceberg takes the one of the first address."
+	"Give Iceberg its copy of the clone, at the version of the first address, as if it made the clone for this address. Iceberg opens a repository at the branch `master` when the address names no version, and fails when there is no such branch. An address that names no version is a fault that the resolver must tell, so I open the repository at its default branch before. The address keeps its folder, because Iceberg takes the one of the first address."
 
+	| place version |
 	(opened includes: aName) ifTrue: [ ^ self ].
 	opened add: aName.
-	(('/' split: aDescription) at: 4) = (aName copyAfter: $/) ifFalse: [ ^ self ].
+	place := ('/' split: aDescription) at: 4.
+	(place includes: $:) ifTrue: [ version := place copyAfter: $: ].
+	clones copy: aName at: version.
+	version ifNotNil: [ ^ self ].
 	[ source repositoryAt: (self description: aDescription withVersion: (clones defaultBranchOf: aName)) ]
 		on: Error
 		do: [ :error | "The resolver meets it too, and tells it." ]

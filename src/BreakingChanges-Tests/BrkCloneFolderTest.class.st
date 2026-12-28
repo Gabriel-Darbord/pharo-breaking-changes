@@ -64,6 +64,36 @@ BrkCloneFolderTest >> testBringsNewVersions [
 ]
 
 { #category : 'tests' }
+BrkCloneFolderTest >> testCopyIsAtTheVersion [
+	"The clone stays as it is."
+
+	| clones project |
+	clones := self clones
+		          copies: folder / 'copies';
+		          yourself.
+	clones problemOf: 'o/a'.
+	project := BrkGitProject in: folder / 'copies' / 'o' / 'a'.
+	clones copy: 'o/a' at: 'v1.0.0'.
+	self assert: (project commitNamed: 'HEAD') equals: (project commitNamed: 'v1.0.0').
+	self assert: project tags equals: #( 'v1.0.0' 'v2.0.0' )
+]
+
+{ #category : 'tests' }
+BrkCloneFolderTest >> testCopyOfABranchIsUpToDate [
+	"The clone was made before the second version."
+
+	| clones project |
+	clones := self clones
+		          copies: folder / 'copies';
+		          yourself.
+	clones problemOf: 'o/a'.
+	project := BrkGitProject in: folder / 'copies' / 'o' / 'a'.
+	clones copy: 'o/a' at: nil.
+	self assert: (project commitNamed: 'HEAD') equals: (project commitNamed: 'v2.0.0').
+	self assert: (project commitNamed: 'refs/heads/main') equals: (project commitNamed: 'v2.0.0')
+]
+
+{ #category : 'tests' }
 BrkCloneFolderTest >> testReadsAnEmptyRepositoryAgain [
 	"Its clone has no default branch. This was a problem for all runs but the first one."
 

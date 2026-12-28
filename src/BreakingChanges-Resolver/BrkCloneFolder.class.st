@@ -1,9 +1,11 @@
 "
-I am the folder of the clones that Iceberg reads, one for each repository of GitHub: `<folder>/<owner>/<name>`.
+I am the folder of the clones that the resolver reads, one for each repository of GitHub: `<folder>/<owner>/<name>`.
 
 Iceberg never asks a server again for the tags of a clone that it has, so a version published since then is not seen. And when a repository does not exist, Iceberg can wait for ever. I therefore bring each clone up to date with the command `git` before Iceberg opens it.
 
 Several images can share me. The first one that needs a clone makes a folder in `marks`, works, and writes there how it ended. The others wait for that file. With a new `marks` for each run, each clone is brought up to date once in a run.
+
+Iceberg writes in the repository that it opens, and takes the folder of the sources from the files that it finds there. So it never opens my clones. It opens small copies of them, in `copies`, that share the objects of the clones. Else an answer would depend on the projects that were checked before.
 
 	(BrkCloneFolder in: 'clones' asFileReference marks: 'marks' asFileReference)
 		problemOf: 'moosetechnology/Moose' ""nil""
@@ -14,7 +16,8 @@ Class {
 	#instVars : [
 		'folder',
 		'marks',
-		'problems'
+		'problems',
+		'copies'
 	],
 	#category : 'BreakingChanges-Resolver',
 	#package : 'BreakingChanges-Resolver'
@@ -24,6 +27,48 @@ Class {
 BrkCloneFolder class >> in: aFileReference marks: anotherFileReference [
 
 	^ self new setFolder: aFileReference marks: anotherFileReference
+]
+
+{ #category : 'accessing' }
+BrkCloneFolder >> copies: aFileReference [
+
+	copies := aFileReference
+]
+
+{ #category : 'accessing' }
+BrkCloneFolder >> copy: aName at: aRefName [
+	"Make in `copies` the repository that Iceberg opens, at a tag or a branch. Nil, or a name that nothing has, is the default branch. The clone keeps the branch of the day it was made, and only what comes from the server is up to date."
+
+	LibC system: (String streamContents: [ :stream |
+			 {
+				 ('from' -> ((folder / aName) fullName , '/.git')).
+				 ('copy' -> (copies / aName) fullName).
+				 ('branch' -> (self defaultBranchOf: aName)).
+				 ('ref' -> (aRefName ifNil: [ '' ])) } do: [ :each |
+					 stream
+						 nextPutAll: each key;
+						 nextPut: $=;
+						 nextPutAll: (self quote: each value);
+						 lf ].
+			 stream nextPutAll: self copyScript withUnixLineEndings ])
+]
+
+{ #category : 'private' }
+BrkCloneFolder >> copyScript [
+
+	^ 'mkdir -p "$copy/.git/objects/info" || exit 1
+cd "$from" || exit 1
+for each in HEAD config packed-refs refs; do
+	if [ -e "$each" ]; then cp -R "$each" "$copy/.git/"; fi
+done
+echo "$from/objects" > "$copy/.git/objects/info/alternates"
+cd "$copy" || exit 1
+git update-ref "refs/heads/$branch" "refs/remotes/origin/$branch" 2> /dev/null
+for each in "refs/tags/$ref" "refs/remotes/origin/$ref" "refs/remotes/origin/$branch"; do
+	commit=$(git rev-parse --quiet --verify "$each^{commit}") || continue
+	git update-ref --no-deref HEAD "$commit"
+	break
+done'
 ]
 
 { #category : 'accessing' }

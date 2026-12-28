@@ -200,6 +200,19 @@ BrkRepairedResolutionTest >> testNameThatTheBaselineDoesNotDeclare [
 ]
 
 { #category : 'tests' }
+BrkRepairedResolutionTest >> testOpensEachRepositoryAtItsFirstAddress [
+	"As when Iceberg makes the clone itself."
+
+	(BrkRepairedSource on: source clones: clones)
+		versionStringOf: 'github://o/a:v1.0.0/src';
+		versionStringOf: 'github://o/a:main/src';
+		versionStringOf: 'github://o/b/src'.
+	self assert: clones copies asArray equals: {
+		('o/a' -> 'v1.0.0').
+		('o/b' -> nil) }
+]
+
+{ #category : 'tests' }
 BrkRepairedResolutionTest >> testReadyProjectHasNoFault [
 
 	| resolution |

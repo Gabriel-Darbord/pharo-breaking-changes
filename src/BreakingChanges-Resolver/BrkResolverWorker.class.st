@@ -5,7 +5,7 @@ The job is a JSON file, and I write my answer as one JSON file.
 
 	BrkResolverWorker run: 'job.json'
 
-The fields of the job are `repository`, `version`, `project`, `clones`, `marks` and `output`. `folder` and `groups` can be left out.
+The fields of the job are `repository`, `version`, `project`, `clones`, `marks`, `copies` and `output`. `folder` and `groups` can be left out.
 "
 Class {
 	#name : 'BrkResolverWorker',
@@ -78,7 +78,7 @@ BrkResolverWorker >> resolve [
 	"An error of the resolver itself is an answer too."
 
 	| repaired |
-	self useClones.
+	self useCopies.
 	repaired := BrkRepairedResolution root: self root project: (job at: 'project') source: self source.
 	repaired groups: (job at: 'groups' ifAbsent: [ #(  ) ]).
 	^ [
@@ -119,14 +119,16 @@ BrkResolverWorker >> source [
 
 	^ BrkRepairedSource
 		  on: (self class environment at: #MetacelloRepositorySource) new
-		  clones: (BrkCloneFolder in: (job at: 'clones') asFileReference marks: (job at: 'marks') asFileReference)
+		  clones: ((BrkCloneFolder in: (job at: 'clones') asFileReference marks: (job at: 'marks') asFileReference)
+			   copies: (job at: 'copies') asFileReference;
+			   yourself)
 ]
 
 { #category : 'private' }
-BrkResolverWorker >> useClones [
-	"Iceberg finds there the clones that I bring up to date."
+BrkResolverWorker >> useCopies [
+	"Iceberg finds there the repositories that I prepare."
 
 	self class environment at: #IceLibgitRepository ifPresent: [ :class |
 		class shareRepositoriesBetweenImages: true.
-		class sharedRepositoriesLocation: (job at: 'clones') asFileReference ]
+		class sharedRepositoriesLocation: (job at: 'copies') asFileReference ensureCreateDirectory ]
 ]

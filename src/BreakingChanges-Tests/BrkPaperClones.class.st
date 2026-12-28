@@ -7,11 +7,25 @@ Class {
 	#instVars : [
 		'problems',
 		'followers',
-		'versioned'
+		'versioned',
+		'copies'
 	],
 	#category : 'BreakingChanges-Tests',
 	#package : 'BreakingChanges-Tests'
 }
+
+{ #category : 'accessing' }
+BrkPaperClones >> copies [
+	"Pairs of a repository and what was asked first of it."
+
+	^ copies
+]
+
+{ #category : 'accessing' }
+BrkPaperClones >> copy: aName at: aRefName [
+
+	copies add: aName -> aRefName
+]
 
 { #category : 'accessing' }
 BrkPaperClones >> defaultBranchOf: aName [
@@ -51,7 +65,8 @@ BrkPaperClones >> initialize [
 	super initialize.
 	problems := Dictionary new.
 	followers := Set new.
-	versioned := Set new
+	versioned := Set new.
+	copies := OrderedCollection new
 ]
 
 { #category : 'accessing' }
